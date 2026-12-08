@@ -218,8 +218,10 @@ with `hf_repo` and `hf_revision`, so you can always tell which Hub commit a vers
 **Serving.** `da-serve` (FastAPI) loads `DA_MODEL` (bundle folder, Hub id or `id@revision`):
 `GET /health` returns the model's git SHA, config hash and registry version, `POST /predict`
 returns the top-k values per aspect, `POST /embed` the Affinity Embedding. The `Dockerfile`
-builds a CPU image; CI builds it and smoke-tests it against the synthetic model on every push,
-and a `v*` tag pushes it to `ghcr.io/<owner>/<repo>` with a GitHub release.
+builds a CPU image. The `Docker` workflow builds and smoke-tests it on a toy model only when
+something the image depends on changes (or when started by hand); a `v*` tag runs the same
+check and then pushes it to `ghcr.io/<owner>/<repo>` with a GitHub release. The `CI` workflow
+(lint, tests, toy end-to-end run) skips commits that only touch docs, the lab book or results.
 
 ```bash
 DA_MODEL=checkpoints/fashion-smollm2-135m_norm/final da-serve      # http://localhost:8000/docs

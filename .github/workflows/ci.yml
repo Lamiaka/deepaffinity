@@ -1,8 +1,14 @@
+# Code checks on every push to main and every PR: lint, unit + end-to-end tests (toy model,
+# synthetic data, CPU, ~1 min) and the CLI smoke run. Skipped when only docs, the lab book or
+# committed results change. The serving image is tested separately (docker.yml).
 name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "labbook/**", "results/**", "docs/**"]
   pull_request:
+    paths-ignore: ["**.md", "labbook/**", "results/**", "docs/**"]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -28,19 +34,3 @@ jobs:
           name: smoke-outputs
           path: outputs/smoke/*.json
           retention-days: 7
-      # the serving image, tested against the smoke model just trained above
-      - name: Docker build
-        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t deepaffinity-serve:ci .
-      - name: Docker smoke test
-        run: |
-          chmod -R a+rX outputs/smoke/checkpoints/final
-          docker run -d --name da -p 8000:8000 \
-            -v "$PWD/outputs/smoke/checkpoints/final:/model:ro" -e DA_MODEL=/model \
-            deepaffinity-serve:ci
-          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
-          curl -sf localhost:8000/health | python -m json.tool
-          curl -sf -X POST localhost:8000/predict -H 'content-type: application/json' \
-            -d '{"history":[{"ts":1600000000,"text":"shoe","category":"shoes","aspects":{"size":"9"}}],"category":"shoes"}'
-      - name: Container logs
-        if: failure()
-        run: docker logs da || true

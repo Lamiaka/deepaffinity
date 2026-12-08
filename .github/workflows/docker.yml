@@ -1,0 +1,58 @@
+# Serving image check: build the Docker image and smoke-test it (/health, /predict) on a toy
+# model. Runs only when something the image depends on changes, or by hand
+# (Actions -> Docker -> Run workflow). Releases always run the same check before pushing.
+name: Docker
+on:
+  push:
+    branches: [main]
+    paths: # keep in sync with pull_request below
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - scripts/docker_smoke.sh
+      - .github/workflows/docker.yml
+      - src/deepaffinity/serving/**
+      - src/deepaffinity/inference/**
+      - src/deepaffinity/modeling/**
+      - src/deepaffinity/features/**
+      - src/deepaffinity/lineage.py
+      - src/deepaffinity/tracking.py
+      - src/deepaffinity/preprocess/manifest.py
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - pyproject.toml
+      - scripts/docker_smoke.sh
+      - .github/workflows/docker.yml
+      - src/deepaffinity/serving/**
+      - src/deepaffinity/inference/**
+      - src/deepaffinity/modeling/**
+      - src/deepaffinity/features/**
+      - src/deepaffinity/lineage.py
+      - src/deepaffinity/tracking.py
+      - src/deepaffinity/preprocess/manifest.py
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (CPU torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - name: Toy model to serve (synthetic data, seconds on CPU)
+        run: |
+          da-preprocess-common configs/smoke.yaml
+          da-preprocess-train configs/smoke.yaml
+          da-train configs/smoke.yaml
+      - name: Build image
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t deepaffinity-serve:ci .
+      - name: Smoke test the container
+        run: scripts/docker_smoke.sh deepaffinity-serve:ci outputs/smoke/checkpoints/final

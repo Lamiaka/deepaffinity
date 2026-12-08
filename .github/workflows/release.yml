@@ -23,6 +23,12 @@ jobs:
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[dev,hub,serve]"
       - run: pytest -q
+      - name: Smoke test the image before publishing it
+        run: |
+          da-preprocess-common configs/smoke.yaml && da-preprocess-train configs/smoke.yaml
+          da-train configs/smoke.yaml
+          docker build --build-arg GIT_SHA=${{ github.sha }} -t deepaffinity-serve:release .
+          scripts/docker_smoke.sh deepaffinity-serve:release outputs/smoke/checkpoints/final
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
