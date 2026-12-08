@@ -120,3 +120,15 @@ def test_label_space_keeps_its_normalizer(tmp_path):
     assert back.normalizer == "v2" and back.aspects["size"].canonical("x-large") == "xl"
     old = LabelSpace(Vocab(["a"]), {"size": Vocab(["<unk>", "xl"])})
     assert old.aspects["size"].canonical("x-large") == "<unk>"  # v1 bundles unchanged
+
+
+def test_normalizer_v3_keeps_brands_starting_with_by():
+    from deepaffinity.features import canonical_value
+
+    assert canonical_value("brand", "Byredo", "v2") == "redo"  # v2 frozen as built
+    assert canonical_value("brand", "Byredo", "v3") == "byredo"
+    for v in ("X-Large", "Black Suede/Black", "8 B(M) US", "Nike."):
+        for aspect in ("size", "color", "brand"):
+            v3 = canonical_value(aspect, v, "v3")
+            assert canonical_value(aspect, v3, "v3") == v3  # idempotent
+    assert canonical_value("size", "X-Large", "v3") == canonical_value("size", "X-Large", "v2")

@@ -12,7 +12,7 @@ from deepaffinity.evaluation.evaluate import evaluate
 from deepaffinity.features import clean_event, encode_history
 from deepaffinity.inference import Predictor
 from deepaffinity.inference.embed import run as embed
-from deepaffinity.preprocess import common, infer
+from deepaffinity.preprocess import common
 from deepaffinity.preprocess import eval as prep_eval
 from deepaffinity.preprocess import train as prep_train
 from deepaffinity.preprocess.common import load_histories
@@ -33,7 +33,6 @@ def run(tmp_path_factory):
         "common": common.run(cfg),
         "train": prep_train.run(cfg),
         "eval": prep_eval.run(cfg),
-        "infer": infer.run(cfg),
     }
     bundle = train(cfg)
     return cfg, stats, bundle
@@ -113,7 +112,12 @@ def test_predictor_api_and_embeddings(run):
     assert "<unk>" not in pred.predict_many(hist, queries)
     out = embed(
         load_config(
-            ROOT / "configs/smoke.yaml", [f"data.root={cfg.data.root}", f"checkpoint={bundle}"]
+            ROOT / "configs/smoke.yaml",
+            [
+                f"data.root={cfg.data.root}",
+                f"checkpoint={bundle}",
+                f"embed.output_dir={Path(cfg.data.root).parent}/embed",
+            ],
         )
     )
     emb = pd.read_parquet(out)
@@ -132,7 +136,7 @@ def test_training_refuses_mismatched_shards(run):
 def test_manifests_written(run):
     cfg, _, _ = run
     layout = Layout.from_cfg(cfg)
-    for d in [layout.common, layout.train, layout.eval_dir("h24h_w7d"), layout.infer]:
+    for d in [layout.common, layout.train, layout.eval_dir("h24h_w7d")]:
         assert json.loads((d / "manifest.json").read_text())["stage"]
 
 

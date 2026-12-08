@@ -141,15 +141,15 @@ Apple M4 Pro), 8.5 h, about 6 s/step. Loss went from 5.5 to 4.3, mostly in the f
 raw data ──► da-preprocess-common ──► common/events.parquet  (clean, filter users)
                                          │
              ┌───────────────────────────┼─────────────────────────────┐
-             ▼                           ▼                             ▼
-   da-preprocess-train         da-preprocess-eval             da-preprocess-infer
-   cut at split, ONE target    cut at split, a GRID of        cut at a cutoff,
-   policy, build vocab,        target policies, frozen        no targets
-   tokenize to shards          train vocab
-             │                           │                             │
-             ▼                           ▼                             ▼
-         da-train ──► model bundle ──► da-evaluate               da-embed
-                          │            (baselines + model,       (Affinity Embeddings)
+             ▼                           ▼                             │
+   da-preprocess-train         da-preprocess-eval                      │
+   cut at split, ONE target    cut at split, a GRID of                 │
+   policy, build vocab,        target policies, frozen                 │
+   tokenize to shards          train vocab                             │
+             │                           │                             ▼
+             ▼                           ▼                         da-embed
+         da-train ──► model bundle ──► da-evaluate             (Affinity Embeddings,
+                          │            (baselines + model,      one per user)
                           ▼             F1 per policy)
                  inference.Predictor  (online, used by app/)
 ```
@@ -171,7 +171,7 @@ raw data ──► da-preprocess-common ──► common/events.parquet  (clean,
   Training refuses shards built with a different tokenizer, text format or aspect order, and
   the model bundle stores all three so inference cannot drift.
 
-Outputs live in `data/processed/<name>/<version>/{common,train,eval/<policy>,infer}`.
+Outputs live in `data/processed/<name>/<version>/{common,train,eval/<policy>}`.
 The pretrained backbone is downloaded once into `models/SmolLM2-135M/` (automatic if missing), trained model bundles to
 `checkpoints/<run_name>/` (both gitignored).
 
@@ -302,7 +302,7 @@ re-running `da-preprocess-train` with the same override; training checks they ma
 configs/      base.yaml + one file per dataset (base: inheritance, CLI overrides)
 src/deepaffinity/
   features/     shared by training and inference: schema, cleaning, text, encoding, vocab
-  preprocess/   common.py, train.py, eval.py, infer.py, targets.py, sources/
+  preprocess/   common.py, train.py, eval.py, targets.py, split.py, sources/
   modeling/     model.py (backbone + category embedding + heads), bundle.py
   training/     shard dataset, training loop
   evaluation/   metrics, heuristic baselines, evaluate.py, gate.py (champion/challenger)

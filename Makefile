@@ -15,7 +15,6 @@ preprocess:
 	da-preprocess-common $(CONFIG)
 	da-preprocess-train $(CONFIG)
 	da-preprocess-eval $(CONFIG)
-	da-preprocess-infer $(CONFIG)
 
 smoke:
 	$(MAKE) preprocess CONFIG=configs/smoke.yaml

@@ -20,7 +20,10 @@ def normalise_value(value: object) -> str | None:
 # the first models were trained with; the version is stored in labels.json so a model bundle
 # always cleans its inputs the way its training data was cleaned.
 
-NORMALIZERS = ("v1", "v2")
+# v3 = v2 without the brand rule that stripped a leading "by" (it turned real brands such as
+# Byredo or Byblos into "redo" / "blos"). Versions are frozen once data has been built with
+# them: fix behaviour by adding a version, never by editing an existing one.
+NORMALIZERS = ("v1", "v2", "v3")
 
 _LETTER_SIZES = {
     "xxs": "xxs",
@@ -147,25 +150,33 @@ def canonical_color(v: str) -> str:
     return "/".join(out) or v
 
 
-def canonical_brand(v: str) -> str:
+def canonical_brand(v: str, strip_by: bool = False) -> str:
     v = v.replace("?", " ")
-    v = re.sub(r"^by(?=[a-z]{3,})", "", v) if v.startswith("by") and " " not in v else v
+    if strip_by and v.startswith("by") and " " not in v:  # v2 only (see NORMALIZERS)
+        v = re.sub(r"^by(?=[a-z]{3,})", "", v)
     v = re.sub(r"\s+(mens|womens|men's|women's|kids)$", "", v)
     v = re.sub(r"[^\w&'+ ]", " ", v)  # trailing dots, commas, stray symbols
     return " ".join(v.split()) or v
 
 
-_CANONICAL = {"size": canonical_size, "color": canonical_color, "brand": canonical_brand}
+_CANONICAL = {
+    "v2": {
+        "size": canonical_size,
+        "color": canonical_color,
+        "brand": lambda v: canonical_brand(v, strip_by=True),
+    },
+    "v3": {"size": canonical_size, "color": canonical_color, "brand": canonical_brand},
+}
 
 
 def canonical_value(aspect: str | None, value: object, normalizer: str = "v1") -> str | None:
-    """normalise_value, then (normalizer v2) the aspect's canonical form."""
+    """normalise_value, then (normalizer v2/v3) the aspect's canonical form."""
     if normalizer not in NORMALIZERS:
         raise ValueError(f"unknown normalizer {normalizer!r}; expected one of {NORMALIZERS}")
     v = normalise_value(value)
     if v is None or normalizer == "v1" or v == "<unk>":
         return v
-    fn = _CANONICAL.get(aspect or "")
+    fn = _CANONICAL[normalizer].get(aspect or "")
     return (fn(v) or v) if fn else v
 
 

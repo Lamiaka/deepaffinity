@@ -1,4 +1,4 @@
-"""Where each stage reads and writes: data/processed/<name>/<version>/{common,train,eval,infer}."""
+"""Where each stage reads and writes: data/processed/<name>/<version>/{common,train,eval}."""
 
 from __future__ import annotations
 
@@ -36,7 +36,3 @@ class Layout:
 
     def eval_dir(self, policy_name: str) -> Path:
         return self.root / "eval" / policy_name
-
-    @property
-    def infer(self) -> Path:
-        return self.root / "infer"

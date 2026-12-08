@@ -31,7 +31,6 @@ dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8", "fastapi>=0.115", "httpx>=0.
 da-preprocess-common = "deepaffinity.preprocess.common:main"
 da-preprocess-train = "deepaffinity.preprocess.train:main"
 da-preprocess-eval = "deepaffinity.preprocess.eval:main"
-da-preprocess-infer = "deepaffinity.preprocess.infer:main"
 da-train = "deepaffinity.training.train:main"
 da-evaluate = "deepaffinity.evaluation.evaluate:main"
 da-embed = "deepaffinity.inference.embed:main"

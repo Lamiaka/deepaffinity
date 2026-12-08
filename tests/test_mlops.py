@@ -9,7 +9,7 @@ import pytest
 
 from deepaffinity.config import load_config
 from deepaffinity.lineage import eval_set_id, file_sha256, read_bundle_lineage
-from deepaffinity.preprocess import common, infer
+from deepaffinity.preprocess import common
 from deepaffinity.preprocess import eval as prep_eval
 from deepaffinity.preprocess import train as prep_train
 from deepaffinity.preprocess.layout import Layout
@@ -44,7 +44,7 @@ def env(tmp_path_factory):
         )
 
     cfg = cfg_for("a")
-    for stage in (common, prep_train, prep_eval, infer):
+    for stage in (common, prep_train, prep_eval):
         stage.run(cfg)
     bundle_a = train(cfg)
     bundle_b = train(cfg_for("b", "seed=1", "train.max_steps=30"))

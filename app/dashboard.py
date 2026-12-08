@@ -254,7 +254,7 @@ elif page == "Evaluation":
 # ----------------------------------------------------------------------------- data
 elif page == "Data":
     st.header("Preprocessed data")
-    for stage in ["common", "train", "eval", "infer"]:
+    for stage in ["common", "train", "eval"]:
         man = read_json(layout.root / stage / "manifest.json")
         with st.expander(
             f"{stage}: " + ("missing" if man is None else man.get("created", "")),

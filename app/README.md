@@ -24,8 +24,8 @@ emb = p.affinity_embedding(history)  # user vector, e.g. to plot users
 p.score_embedding(emb, "... > Shoes")  # heads only, cheap: what production runs online
 ```
 
-Batch embeddings for all users: `da-preprocess-infer <config>` then
-`da-embed <config> checkpoint=<bundle>` writes `infer/embeddings.parquet`.
+Batch embeddings for all users: `da-embed <config> checkpoint=<bundle>` reads
+`common/events.parquet` and writes `outputs/embed/<run>/embeddings.parquet`.
 
 ## Dashboard
 

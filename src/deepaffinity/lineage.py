@@ -34,7 +34,6 @@ STAGE_FILES = {
     "common": ["events.parquet"],
     "train": ["shards.parquet", "labels.json"],
     "eval": ["users.parquet"],
-    "infer": ["histories.parquet"],
 }
 
 

@@ -4,7 +4,7 @@ run_name: default
 checkpoint: null            # model bundle for da-evaluate / da-embed
 
 data:
-  root: data/processed      # outputs go to <root>/<name>/<version>/{common,train,eval,infer}
+  root: data/processed      # outputs go to <root>/<name>/<version>/{common,train,eval}
   name: default
   version: v1
   min_purchases: 3          # paper: drop users with < 3 purchases
@@ -13,6 +13,8 @@ data:
   max_users: 300000
   normalizer: v1            # aspect value canonicalisation: v1 = lowercase/trim only;
                             # v2 = also merge spellings (x-large=xl, gray=grey, 8 b(m) us=8)
+                            # v3 = v2 minus a brand rule that mangled "Byredo" -> "redo"
+                            #      (use v3 for new data versions; v2 kept for v1-norm)
   split:
     mode: temporal          # temporal (paper: one global date, data.split_ts)
                             # | random_cutoff (held-out users, each with a random cutoff)
@@ -38,7 +40,6 @@ preprocess:
     - {name: h30d_w30d, horizon_hours: 720, window_days: 30, selection: first}
     - {name: h24h_w7d_all, horizon_hours: 24, window_days: 7, selection: all}
   eval_max_users: 1000      # sampled ONCE, shared by all policies (paper: 1K / 20K samples)
-  infer_cutoff_ts: null     # null = use full histories
 
 model:
   backbone: models/SmolLM2-135M          # local folder the model is loaded from
@@ -67,6 +68,10 @@ train:
 eval:
   output_dir: outputs/eval/${run_name}
   batch_size: 32            # histories per backbone pass when scoring a checkpoint
+
+embed:                      # da-embed: one Affinity Embedding per user, from common/events
+  cutoff_ts: null           # null = full histories
+  output_dir: outputs/embed/${run_name}
 
 tracking:
   backend: mlflow
