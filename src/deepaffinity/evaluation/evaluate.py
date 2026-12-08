@@ -17,6 +17,7 @@ import mlflow
 import pandas as pd
 from tqdm import tqdm
 
+from .. import registry
 from ..config import load_config
 from ..device import pick_device
 from ..features import LabelSpace
@@ -34,7 +35,7 @@ from ..preprocess.manifest import read_manifest
 from ..preprocess.split import SplitSpec
 from ..preprocess.targets import TargetPolicy
 from ..registry import rel_path
-from ..tracking import setup_mlflow, str_tags
+from ..tracking import log_inputs, setup_mlflow, str_tags
 from .heuristics import MCV, MRV, PMCV
 from .metrics import report
 
@@ -155,10 +156,15 @@ def checkpoint_identity(checkpoint: str) -> dict:
     }
 
 
-def log_results(results: dict, out: Path) -> None:
+def log_results(results: dict, out: Path, model_id: str | None = None) -> None:
+    """model_id: the scored model's MLflow id; its own rows (DeepAffinity*) are linked to it, so
+    they show on the model's page and the model in the run's Models field."""
     for policy, per_model in results.items():
         for model, metrics in per_model.items():
-            mlflow.log_metrics({f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()})
+            mid = model_id if model.startswith("DeepAffinity") else None
+            mlflow.log_metrics(
+                {f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()}, model_id=mid
+            )
     mlflow.log_artifact(str(out / "results.json"))
 
 
@@ -188,9 +194,10 @@ def main(argv: list[str] | None = None) -> None:
                 }
             )
         )
+        log_inputs(lineage, "evaluation")  # run's Datasets field: each policy's examples
         mlflow.log_dict(lineage, "lineage/lineage.json")
         mlflow.log_text(config_yaml(cfg), "lineage/config.yaml")
-        log_results(results, out)
+        log_results(results, out, model_id=registry.model_id(cfg, reg))
     for policy, per_model in results.items():
         for model, metrics in per_model.items():
             print(f"{policy:>16} {model:>20} mean F1 {metrics['mean/f1']:.4f}")

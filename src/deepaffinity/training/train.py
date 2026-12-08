@@ -28,7 +28,7 @@ from ..lineage import build_lineage, config_yaml, summary_tags
 from ..modeling import build_model, save_bundle
 from ..preprocess.layout import Layout
 from ..preprocess.manifest import read_manifest
-from ..tracking import flatten, setup_mlflow, str_tags
+from ..tracking import flatten, log_inputs, setup_mlflow, str_tags
 from .dataset import ShardDataset, collate
 
 
@@ -91,7 +91,8 @@ def train(cfg) -> Path:
     use_bf16 = cfg.train.get("bf16", False) and device.type in ("cuda", "mps")
 
     setup_mlflow(cfg)
-    with mlflow.start_run(run_name=cfg.run_name) as run:
+    # log_system_metrics: CPU / memory / disk every 10 s as system/* metrics (GPU: NVIDIA only)
+    with mlflow.start_run(run_name=cfg.run_name, log_system_metrics=True) as run:
         mlflow.log_params(flatten(OmegaConf.to_container(cfg, resolve=True)))
         mlflow.log_params(
             {
@@ -104,6 +105,7 @@ def train(cfg) -> Path:
         lineage = build_lineage(
             cfg, layout, "train", ["common", "train"], mlflow_run_id=run.info.run_id
         )
+        log_inputs(lineage, "training")  # run's Datasets field: the shards it trained on
         cfg_text = config_yaml(cfg)
         mlflow.set_tags(
             str_tags(

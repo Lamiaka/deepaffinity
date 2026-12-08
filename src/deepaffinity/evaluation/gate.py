@@ -30,7 +30,7 @@ from ..config import load_config
 from ..lineage import data_lineage, eval_set_id, file_sha256, read_bundle_lineage, summary_tags
 from ..modeling.bundle import resolve_bundle_path
 from ..preprocess.layout import Layout
-from ..tracking import setup_mlflow, str_tags
+from ..tracking import log_inputs, setup_mlflow, str_tags
 from .evaluate import eval_lineage, evaluate
 
 
@@ -147,10 +147,13 @@ def gate(cfg, candidate: str, champion: str | None = None) -> dict:
                 }
             )
         )
-        metrics = {"gate/candidate": c}
+        log_inputs(lineage, "evaluation")  # run's Datasets field: the eval set it decided on
+        # scores linked to each model: Models field of the run, metrics on the model pages
+        champ_info = {"name": champ_mv.name, "version": str(champ_mv.version)} if champ_mv else None
+        mlflow.log_metrics({"gate/candidate": c}, model_id=registry.model_id(cfg, cand_reg))
         if ch is not None:
-            metrics |= {"gate/champion": ch, "gate/delta": c - ch}
-        mlflow.log_metrics(metrics)
+            mlflow.log_metrics({"gate/champion": ch}, model_id=registry.model_id(cfg, champ_info))
+            mlflow.log_metrics({"gate/delta": c - ch})
         mlflow.log_artifact(str(out / "gate_report.json"))
 
     if reg and cand_reg:

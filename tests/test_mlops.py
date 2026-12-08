@@ -109,6 +109,35 @@ def test_gate_promotes_then_rejects(env):
     assert "champion" in mv.aliases
 
 
+def test_runs_record_datasets_and_models(env):
+    """Training run: Datasets = the shards it trained on. Gate run: eval sets + both models."""
+    cfg_for, a, _ = env
+    from deepaffinity import registry
+
+    c = registry.client(cfg_for("a"))
+    lin = read_bundle_lineage(a)
+    train_run = c.get_run(lin["mlflow_run_id"])
+    (ds,) = train_run.inputs.dataset_inputs
+    assert ds.dataset.name == "synthetic/v1/train"
+    sha = lin["data"]["train"]["files"]["shards.parquet"]["sha256"]
+    assert ds.dataset.digest == sha[:16]
+    assert {t.key: t.value for t in ds.tags}["mlflow.data.context"] == "training"
+
+    gate_runs = c.search_runs(
+        [train_run.info.experiment_id],
+        "tags.stage = 'gate'",
+        order_by=["attributes.start_time DESC"],
+    )
+    run = c.get_run(gate_runs[0].info.run_id)  # search_runs leaves model inputs out
+    names = {d.dataset.name for d in run.inputs.dataset_inputs}
+    assert names and all(n.startswith("synthetic/v1/eval/") for n in names)
+    model_ids = {m.model_id for m in run.inputs.model_inputs}  # from metrics logged per model
+    assert (
+        registry.model_id(cfg_for("a"), {"name": "deepaffinity-synthetic", "version": "1"})
+        in model_ids
+    )
+
+
 def test_eval_set_id_changes_with_examples():
     d = {"eval": {"files": {"users.parquet": {"sha256": "u"}}, "policies": {}}}
     base = eval_set_id(d)

@@ -84,6 +84,18 @@ def bundle_for_version(mv) -> str:
     return str(root / flavor["artifacts"]["bundle"]["path"])
 
 
+def model_id(cfg, info: dict[str, Any] | None) -> str | None:
+    """MLflow logged-model id ("m-...") of a registry version {name, version}, if any."""
+    if not info:
+        return None
+    try:
+        mv = client(cfg).get_model_version(info["name"], info["version"])
+    except MlflowException:
+        return None
+    src = mv.source or ""
+    return src.split("/")[-1] if src.startswith("models:/") else None
+
+
 def set_version_tags(cfg, info: dict[str, Any], tags: dict[str, Any]) -> None:
     c = client(cfg)
     for k, v in tags.items():
