@@ -24,6 +24,55 @@ and fed to one linear head per aspect, trained with cross-entropy at every `[CLS
 | Prompted LLMs (zero/few-shot, CoT) | yes | planned: MLX / Ollama |
 | Extrinsic ranking (Recall@k) | yes | planned: LightGBM LambdaRank |
 
+## Target policies
+
+A target policy answers one question: **for a given history, which later purchase is the
+"right answer" the model must predict?** It is a definition of the task, not part of the
+model, so it lives in preprocessing only (`preprocess/targets.py`, `TargetPolicy`). Training
+uses one policy; evaluation scores every model on a grid of them. Inference never picks targets.
+
+A policy has four settings:
+
+| Setting | Meaning |
+|---|---|
+| `horizon_hours` | Gap before a purchase can count. 24h (the paper) skips same-session buys, which reflect immediate intent rather than long-term preference |
+| `window_days` | How long after the horizon a purchase can still count. `null` = no limit |
+| `selection` | `first`: only the first qualifying purchase with that aspect. `all`: every qualifying purchase (evaluation only) |
+| `min_history` | Minimum number of history events before a target is made |
+
+A target is made per aspect: the purchase must carry that aspect (a purchase with a size but
+no brand is a size target only). The target's category is the purchased item's category,
+which is what the model is told at prediction time.
+
+**Training** (`h24h`: 24h horizon, no window, first). After *every* history event at time t,
+the label is the first purchase at or after t + 24h and before the training limit:
+
+```
+history ... e_k (t) ----24h----| first purchase with the aspect here = label for e_k's [CLS]
+```
+
+**Evaluation.** Each eval user has one cutoff. The history is everything before it, and the
+targets are purchases in `[max(cutoff, t_last + horizon), cutoff + horizon + window)`, where
+t_last is the last history event.
+
+| Policy | Horizon | Window | Selection | What it measures |
+|---|---|---|---|---|
+| `h24h_w7d` | 24h | 7 days | first | The paper's setting |
+| `h0_w7d` | 0 | 7 days | first | Includes same-session purchases |
+| `h7d_w7d` | 7 days | 7 days | first | Preference one to two weeks out |
+| `h30d_w30d` | 30 days | 30 days | first | Longer-term preference (one to two months out) |
+| `h24h_w7d_all` | 24h | 7 days | all | Every purchase in the week, not just the first |
+| `h24h_any` | 24h | none | first | The next purchase whenever it happens (most users covered) |
+
+Read the grid as "how does accuracy change as we look further ahead, or ask for more?". Window
+policies cover fewer users (16 to 27% of eval users on the 5-core data) than `h24h_any` (99%).
+
+**Caveat with the temporal split.** With one global cutoff date, most users' last history
+event is well before it, so the target window starts at the cutoff and the horizon mainly
+moves the window's end. That is why `h0_w7d` and `h24h_w7d` give almost the same eval sets
+here. With `random_cutoff`, cutoffs sit at a user's own purchase times and the horizon matters
+as intended.
+
 ## Results
 
 First run, 2026-12-08: Amazon 2018 Clothing, Shoes and Jewelry 5-core, temporal split at
@@ -126,11 +175,105 @@ Outputs live in `data/processed/<name>/<version>/{common,train,eval/<policy>,inf
 The pretrained backbone is downloaded once into `models/SmolLM2-135M/` (automatic if missing), trained model bundles to
 `checkpoints/<run_name>/` (both gitignored).
 
+## MLOps: lineage, registry, promotion gate, serving
+
+```
+ git commit ─┐
+ config ─────┼─> da-train ──> bundle (weights + lineage.json + config.yaml) ──> da-publish ──> HF Hub
+ data hashes ┘      │                                                              │ revision
+                    └─> MLflow run ──> registry version N ──> da-gate ──> alias champion / challenger
+                                                                 │
+                         docker image (ghcr.io, on a v* tag) <───┴── DA_MODEL=<hub id>@<revision>
+```
+
+**Lineage.** Every training run, evaluation and gate decision records the git commit (and
+whether the tree had uncommitted changes), the fully resolved config and its hash, every
+preprocessing manifest with a SHA-256 of each stage's output files, the package versions and the
+MLflow run id (`src/deepaffinity/lineage.py`). It is stored in three places that point at each
+other: `lineage.json` + `config.yaml` inside the model bundle, the MLflow run (tags such as
+`git_sha`, `config_hash`, `data.train.shards.parquet.sha256`, and the full record under
+`lineage/`), and the registry version's tags. Evaluations also record an `eval_set_id` (hash of
+the eval users and every policy's examples): two numbers are comparable only if they share it,
+and an eval run tags the training run of the checkpoint it scored.
+
+**Registry and gate.** `da-train` registers `checkpoints/<run>/final` as a new version of
+`deepaffinity-<data.name>`, logging only the small bundle files (weights stay in
+`checkpoints/` and on the Hub; the version's tags say where). Then:
+
+```bash
+da-gate configs/fashion_5core_norm.yaml          # candidate = train.output_dir/final
+da-gate configs/x.yaml candidate=<bundle> champion=<bundle>   # explicit, no registry needed
+```
+
+scores the candidate and the current `champion` on the same eval set and promotes it if
+`gate.metric` on `gate.policy` improves by at least `gate.min_delta` (defaults: mean F1 on
+`h24h_w7d`, +0.005). Otherwise it becomes `challenger`. The report goes to
+`outputs/gate/<run>/gate_report.json`, a tracking run and the version's tags;
+`gate.fail_on_reject=true` makes it exit 1 for CI.
+
+**Publishing.** `da-publish configs/x.yaml hub.repo_id=<user>/<repo>` uploads the bundle with a
+model card generated from its lineage, results and gate report, then tags the registry version
+with `hf_repo` and `hf_revision`, so you can always tell which Hub commit a version became.
+
+**Serving.** `da-serve` (FastAPI) loads `DA_MODEL` (bundle folder, Hub id or `id@revision`):
+`GET /health` returns the model's git SHA, config hash and registry version, `POST /predict`
+returns the top-k values per aspect, `POST /embed` the Affinity Embedding. The `Dockerfile`
+builds a CPU image; CI builds it and smoke-tests it against the synthetic model on every push,
+and a `v*` tag pushes it to `ghcr.io/<owner>/<repo>` with a GitHub release.
+
+```bash
+DA_MODEL=checkpoints/fashion-smollm2-135m_norm/final da-serve      # http://localhost:8000/docs
+docker build -t deepaffinity-serve . && \
+  docker run -p 8000:8000 -v $PWD/checkpoints/<run>/final:/model -e DA_MODEL=/model deepaffinity-serve
+```
+
+### Tracking (local)
+
+Runs, the model registry and aliases live in `mlflow.db` (+ run files in `mlruns/`) at the
+repo root; `make mlflow` opens the UI and the Streamlit dashboard reads the same file. Both are
+gitignored, so back them up with the rest of your Mac (Time Machine), or copy them before big
+changes: `sqlite3 mlflow.db ".backup mlflow-$(date +%F).db"`. What is shared publicly is the
+committed `results/` folders, the lab book and the model cards on the Hub. To move to a hosted
+MLflow server later, export `MLFLOW_TRACKING_URI` (it beats `tracking.tracking_uri`); no code
+changes.
+
+## Running a new experiment
+
+Every experiment is one config, one lab book page and one results folder. Two rules keep it
+sustainable:
+
+* **A data version never changes meaning.** `data/processed/<name>/<version>/` is built once.
+  If a change touches `data.*` or how training targets / labels / text are built, give it a
+  new `data.version`; preprocessing refuses to overwrite a version built with other settings
+  (`force=true` overrides, on purpose only). Model-only changes (steps, lr, batch) reuse the
+  parent's data.
+* **Every number is traceable.** Train, evaluate and gate record the git commit, so commit
+  before a long run (a dirty tree is flagged in the lineage).
+
+```bash
+# 1. scaffold: config inheriting from the parent + lab book page + index row
+da-new fashion-len512 --from configs/fashion_5core_norm.yaml \
+       --data-version v2-len512 --question "does a shorter context hurt?"   # omit
+                                                       # --data-version for model-only changes
+# 2. edit configs/fashion-len512.yaml (e.g. model.max_length: 512), fill in the hypothesis
+git add -A && git commit -m "experiment: fashion-len512"
+# 3. run (preprocess only for a new data version)
+make preprocess CONFIG=configs/fashion-len512.yaml
+da-train configs/fashion-len512.yaml               # registers a new registry version
+da-evaluate configs/fashion-len512.yaml checkpoint=checkpoints/fashion-len512/final
+da-gate configs/fashion-len512.yaml                # champion or challenger
+# 4. record
+da-archive configs/fashion-len512.yaml             # -> results/<date>_fashion-len512/
+#    write Result / Learnings in the lab book page, update its index row, commit
+# 5. optional: publish the champion
+da-publish configs/fashion-len512.yaml hub.repo_id=<hf-user>/deepaffinity-fashion
+```
+
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate     # or: uv sync --all-extras
-pip install -e ".[dev,track,hub]"
+pip install -e ".[dev,hub,serve]"   # uv: uv sync --extra dev --extra hub --extra serve
 make test           # unit tests + end-to-end pipeline on synthetic data (CPU, ~10 s)
 make smoke          # same pipeline through the CLI
 ```
@@ -143,8 +286,9 @@ make smoke          # same pipeline through the CLI
    coverage first.
 3. `da-train configs/fashion.yaml` (MPS is picked automatically on a Mac; overnight run).
 4. `da-evaluate configs/fashion.yaml checkpoint=checkpoints/fashion-smollm2-135m/final`
-5. `make mlflow` to compare runs; `python -m deepaffinity.hub <bundle> <user>/<repo>` to
-   publish a model to the Hugging Face Hub.
+5. `da-gate configs/fashion.yaml` to decide whether the new model replaces the champion.
+6. `make mlflow` to compare runs; `da-publish configs/fashion.yaml
+   hub.repo_id=<user>/<repo>` to publish a model to the Hugging Face Hub.
 
 Any config value can be overridden on the command line, e.g.
 `da-train configs/fashion.yaml model.structured=false run_name=plain-text` (after
@@ -159,10 +303,15 @@ src/deepaffinity/
   preprocess/   common.py, train.py, eval.py, infer.py, targets.py, sources/
   modeling/     model.py (backbone + category embedding + heads), bundle.py
   training/     shard dataset, training loop
-  evaluation/   metrics, heuristic baselines, evaluate.py
+  evaluation/   metrics, heuristic baselines, evaluate.py, gate.py (champion/challenger)
   inference/    Predictor (online), embed.py (batch)
+  serving/      FastAPI app (da-serve), packaged by the Dockerfile
+  lineage.py    git + config + data hashes for every run and bundle
+  registry.py   MLflow Model Registry: versions, aliases, where the weights live
+  modelcard.py  Hub model card from lineage and results
+  experiment.py da-new (config + lab book page), da-archive (results/ snapshot)
   tracking.py   MLflow (or none) behind one interface
-  hub.py        publish a bundle to the Hugging Face Hub
+  hub.py        da-publish: bundle + model card to the Hugging Face Hub
 tests/        unit, leakage, train/serve consistency and end-to-end tests
 labbook/      one page per experiment: question, setup, result, next step
 app/          UI for exploring model predictions

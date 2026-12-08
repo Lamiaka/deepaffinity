@@ -17,11 +17,13 @@ from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
+from .. import registry
 from ..config import load_config
 from ..device import pick_device
 from ..features import LabelSpace
 from ..features.encoding import tokenizer_fingerprint
 from ..features.tokenizer import build_tokenizer, text_format
+from ..lineage import build_lineage, config_yaml, summary_tags
 from ..modeling import build_model, save_bundle
 from ..preprocess.layout import Layout
 from ..preprocess.manifest import read_manifest
@@ -96,8 +98,36 @@ def train(cfg) -> Path:
             "device": device.type,
         }
     )
-    tracker.log_artifact(str(layout.train / "manifest.json"))
+    # lineage: code + resolved config + data hashes, on the run and inside every bundle
+    lineage = build_lineage(cfg, layout, "train", ["common", "train"], mlflow_run_id=tracker.run_id)
+    cfg_text = config_yaml(cfg)
+    tracker.set_tags(
+        {
+            **summary_tags(lineage),
+            "data.name": cfg.data.name,
+            "data.version": cfg.data.version,
+            "data.normalizer": cfg.data.get("normalizer", "v1"),
+            "data.split_mode": cfg.data.get("split", {}).get("mode", "temporal"),
+            "stage": "train",
+        }
+    )
+    tracker.log_dict(lineage, "lineage/lineage.json")
+    tracker.log_text(cfg_text, "lineage/config.yaml")
+    for stage in ("common", "train"):
+        tracker.log_artifact(str(layout.root / stage / "manifest.json"), f"lineage/{stage}")
     out_dir = Path(cfg.train.output_dir)
+
+    def save(path: Path, step_: int) -> None:
+        save_bundle(
+            path,
+            model,
+            tok,
+            labels,
+            fmt,
+            manifest,
+            lineage={**lineage, "step": step_},
+            config_text=cfg_text,
+        )
 
     step, it = 0, iter(dl)
     model.train()
@@ -124,10 +154,17 @@ def train(cfg) -> Path:
         if step % cfg.train.log_every == 0:
             tracker.log_metrics({"train/loss": running, "train/lr": sched.get_last_lr()[0]}, step)
         if cfg.train.save_every and step % cfg.train.save_every == 0:
-            save_bundle(out_dir / f"step-{step}", model, tok, labels, fmt, manifest)
+            save(out_dir / f"step-{step}", step)
     pbar.close()
     final = out_dir / "final"
-    save_bundle(final, model, tok, labels, fmt, manifest)
+    save(final, step)
+    if registry.enabled(cfg):
+        try:
+            info = registry.register_bundle(cfg, tracker, final)
+            tracker.set_tags({"registry.name": info["name"], "registry.version": info["version"]})
+            print(f"registered {info['name']} version {info['version']}")
+        except Exception as e:  # never lose a finished training run to a registry hiccup
+            print(f"WARNING: model registration failed ({e!r}); the bundle is saved at {final}")
     tracker.close()
     return final
 

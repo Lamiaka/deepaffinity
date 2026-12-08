@@ -1,0 +1,13 @@
+# Normalised values (v2) + random-cutoff split: 10% of users held out entirely (never trained
+# on), each evaluated at a seeded random cutoff among their own purchase times, so the target
+# horizon is measured from the user's last event as intended. Training uses the other 90% of
+# users with their full histories. Same model and training settings as
+# configs/fashion_5core_norm.yaml; own data folder and checkpoints.
+base: fashion_5core_norm.yaml
+run_name: fashion-smollm2-135m_norm_rndcutoff
+data:
+  version: v1-norm-rndcutoff
+  split:
+    mode: random_cutoff
+    eval_user_frac: 0.1
+    max_cutoff_ts: null

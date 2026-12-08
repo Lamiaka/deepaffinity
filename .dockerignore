@@ -1,0 +1,17 @@
+.git
+.venv
+.idea
+.trash
+data
+models
+checkpoints
+outputs
+mlruns
+mlflow.db
+results
+labbook
+app
+tests
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache

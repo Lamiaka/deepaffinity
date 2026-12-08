@@ -66,9 +66,28 @@ train:
 
 eval:
   output_dir: outputs/eval/${run_name}
+  batch_size: 32            # histories per backbone pass when scoring a checkpoint
 
 tracking:
   backend: mlflow
   experiment: deepaffinity
   run_name: ${run_name}
   tracking_uri: sqlite:///mlflow.db   # metadata in mlflow.db, run artefacts in ./mlruns/
+                            # MLFLOW_TRACKING_URI env var wins (DagsHub: see README "Tracking")
+
+registry:                   # MLflow Model Registry (needs backend: mlflow)
+  enabled: true             # da-train registers checkpoints/<run>/final as a new version
+  name: null                # null = deepaffinity-${data.name}
+
+gate:                       # da-gate: champion/challenger promotion rule
+  policy: h24h_w7d          # eval set the decision is made on (paper setting)
+  model: DeepAffinity
+  metric: mean/f1
+  min_delta: 0.005          # candidate must beat the champion by at least this much
+  fail_on_reject: false     # true: exit 1 on a reject (CI)
+  reuse_results: true       # reuse da-evaluate's results for the candidate if same model + eval set
+  output_dir: outputs/gate/${run_name}
+
+hub:
+  repo_id: null             # e.g. <hf-user>/deepaffinity-fashion; da-publish pushes here
+  private: true

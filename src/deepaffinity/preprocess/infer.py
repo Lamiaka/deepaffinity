@@ -38,7 +38,9 @@ def run(cfg) -> dict:
         layout.infer / "histories.parquet", index=False
     )
     stats = {"users": len(rows)}
-    write_manifest(layout.infer, "infer", {"cutoff_ts": cutoff, "stats": stats})
+    write_manifest(
+        layout.infer, "infer", {"cutoff_ts": cutoff, "stats": stats}, files=["histories.parquet"]
+    )
     return stats
 
 

@@ -51,7 +51,12 @@ def run(cfg) -> dict[str, dict]:
     eval_root = layout.eval_dir("_").parent
     eval_root.mkdir(parents=True, exist_ok=True)
     cutoffs.to_parquet(eval_root / "users.parquet", index=False)
-    write_manifest(eval_root, "eval_users", {"users": len(cutoffs), "split": split.to_dict()})
+    write_manifest(
+        eval_root,
+        "eval_users",
+        {"users": len(cutoffs), "split": split.to_dict()},
+        files=["users.parquet"],
+    )
 
     out = {}
     for pcfg in cfg.preprocess.eval_policies:
@@ -89,6 +94,7 @@ def run(cfg) -> dict[str, dict]:
                 "train_created": train["created"],
                 "stats": stats,
             },
+            files=["examples.parquet"],
         )
         if n_users and not len(df):
             warn(f"eval policy {policy.name}: 0 examples (window may be too short for this data)")

@@ -1,6 +1,7 @@
 # Whole pipeline in under a minute on CPU with no downloads. Used by tests and CI.
 base: base.yaml
 run_name: smoke
+force: true                 # throwaway data: always rebuilt in place (no version guard)
 data:
   root: outputs/smoke/data
   name: synthetic

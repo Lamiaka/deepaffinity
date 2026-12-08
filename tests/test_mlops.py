@@ -1,0 +1,191 @@
+"""Lineage, model registry, champion/challenger gate, model card and the HTTP server,
+end to end on the synthetic smoke data with a throwaway sqlite MLflow store."""
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from deepaffinity.config import load_config
+from deepaffinity.lineage import eval_set_id, file_sha256, read_bundle_lineage
+from deepaffinity.preprocess import common, infer
+from deepaffinity.preprocess import eval as prep_eval
+from deepaffinity.preprocess import train as prep_train
+from deepaffinity.preprocess.layout import Layout
+from deepaffinity.training.train import train
+
+pytest.importorskip("sqlalchemy", reason="registry tests need full mlflow (the track extra)")
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def env(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("mlops")
+    old = os.getcwd()
+    os.chdir(tmp)  # mlflow writes ./mlruns; bundle paths are recorded relative to cwd
+    os.environ.pop("MLFLOW_TRACKING_URI", None)
+
+    def cfg_for(run: str, *extra: str):
+        return load_config(
+            ROOT / "configs/smoke.yaml",
+            [
+                "data.root=data",
+                f"run_name={run}",
+                f"train.output_dir=ckpt/{run}",
+                f"eval.output_dir=eval/{run}",
+                "tracking.backend=mlflow",
+                f"tracking.tracking_uri=sqlite:///{tmp}/mlflow.db",
+                "registry.enabled=true",
+                f"gate.output_dir=gate/{run}",
+                *extra,
+            ],
+        )
+
+    cfg = cfg_for("a")
+    for stage in (common, prep_train, prep_eval, infer):
+        stage.run(cfg)
+    bundle_a = train(cfg)
+    bundle_b = train(cfg_for("b", "seed=1", "train.max_steps=30"))
+    yield cfg_for, Path(bundle_a), Path(bundle_b)
+    os.chdir(old)
+
+
+def test_bundle_lineage_matches_data(env):
+    cfg_for, a, _ = env
+    lin = read_bundle_lineage(a)
+    layout = Layout.from_cfg(cfg_for("a"))
+    assert lin["data"]["train"]["files"]["shards.parquet"]["sha256"] == file_sha256(layout.shards)
+    assert lin["data"]["common"]["manifest"]["stage"] == "common"
+    assert lin["mlflow_run_id"] and lin["config_hash"] and lin["step"] == 60
+    assert lin["registry"] == {"name": "deepaffinity-synthetic", "version": "1"}
+    assert "run_name: a" in (a / "config.yaml").read_text()
+    assert not Path(lin["data"]["root"]).is_absolute()
+
+
+def test_registry_version_points_back_to_run_and_data(env):
+    cfg_for, a, _ = env
+    from deepaffinity import registry
+
+    cfg = cfg_for("a")
+    mv = registry.client(cfg).get_model_version("deepaffinity-synthetic", "1")
+    lin = read_bundle_lineage(a)
+    assert mv.run_id == lin["mlflow_run_id"]
+    assert mv.tags["local_path"] == "ckpt/a/final"
+    assert mv.tags["config_hash"] == lin["config_hash"]
+    assert (
+        mv.tags["data.train.shards.parquet.sha256"]
+        == (lin["data"]["train"]["files"]["shards.parquet"]["sha256"][:16])
+    )
+    run = registry.client(cfg).get_run(mv.run_id)
+    assert run.data.tags["registry.version"] == "1"
+    assert run.data.tags["stage"] == "train"
+
+
+def test_gate_promotes_then_rejects(env):
+    cfg_for, a, b = env
+    from deepaffinity import registry
+    from deepaffinity.evaluation.gate import gate
+
+    first = gate(cfg_for("a"), str(a))  # no champion yet
+    assert first["decision"] == "promote" and first["alias"] == "champion"
+    assert str(registry.version_by_alias(cfg_for("a"), "champion").version) == "1"
+
+    rej = gate(cfg_for("b", "gate.min_delta=1.0"), str(b))  # impossible bar
+    assert rej["decision"] == "reject" and rej["alias"] == "challenger"
+    assert rej["champion"]["registry"]["version"] == "1"
+    assert rej["eval_set_id"] == first["eval_set_id"]  # same eval set, comparable
+    assert json.loads(Path("gate/b/gate_report.json").read_text())["decision"] == "reject"
+
+    ok = gate(cfg_for("b", "gate.min_delta=-1.0"), str(b))
+    assert ok["decision"] == "promote"
+    assert str(registry.version_by_alias(cfg_for("b"), "champion").version) == "2"
+    mv = registry.client(cfg_for("b")).get_model_version("deepaffinity-synthetic", "2")
+    assert mv.tags["gate.decision"] == "promote" and mv.tags["gate.vs_version"] == "1"
+    assert "champion" in mv.aliases
+
+
+def test_eval_set_id_changes_with_examples():
+    d = {"eval": {"files": {"users.parquet": {"sha256": "u"}}, "policies": {}}}
+    base = eval_set_id(d)
+    d["eval"]["policies"]["p"] = {"files": {"examples.parquet": {"sha256": "x"}}}
+    assert eval_set_id(d) != base
+
+
+def test_model_card_has_lineage(env):
+    _, a, _ = env
+    from deepaffinity.modelcard import render
+
+    card = render(a, "me/deepaffinity-test")
+    lin = read_bundle_lineage(a)
+    assert lin["config_hash"] in card and "deepaffinity-synthetic v1" in card
+
+
+def test_server_predict_embed_health(env):
+    _, a, _ = env
+    from fastapi.testclient import TestClient
+
+    from deepaffinity.serving import app as srv
+
+    srv.load(str(a))
+    client = TestClient(srv.app)
+    h = client.get("/health").json()
+    assert h["status"] == "ok" and h["registry"]["version"] == "1"
+    history = [
+        {
+            "ts": 1600000000,
+            "text": "running shoe",
+            "category": "shoes",
+            "aspects": {"brand": "nike", "size": "9"},
+        },
+        {"ts": 1600100000, "text": "t-shirt", "category": "tops", "aspects": {"size": "m"}},
+    ]
+    r = client.post("/predict", json={"history": history, "category": "shoes", "top_k": 3})
+    assert r.status_code == 200, r.text
+    preds = r.json()["predictions"]
+    assert set(preds) == {"brand", "size", "color"}
+    assert len(preds["size"]["top_k"]) == 3 and preds["size"]["value"] != "<unk>"
+    e = client.post("/embed", json={"history": history}).json()
+    assert e["dim"] == len(e["embedding"]) == 64
+    assert client.post("/predict", json={"history": [], "category": "x"}).status_code == 422
+
+
+def test_gate_reuses_evaluate_results_for_the_same_model_and_eval_set(env, monkeypatch):
+    cfg_for, a, b = env
+    from deepaffinity.evaluation import evaluate as ev_mod
+    from deepaffinity.evaluation import gate as gate_mod
+
+    cfg = cfg_for("b", "gate.min_delta=1.0")
+    ev_mod.main([str(ROOT / "configs/smoke.yaml"), *_overrides(cfg), f"checkpoint={b}"])
+    calls = []
+    real = gate_mod.evaluate
+    monkeypatch.setattr(
+        gate_mod,
+        "evaluate",
+        lambda c, ck, baselines=True: calls.append(ck) or real(c, ck, baselines),
+    )
+    rep = gate_mod.gate(cfg, str(b), champion=str(a))
+    assert calls == [str(a)]  # only the champion was scored
+    assert rep["candidate"]["results_from"].startswith("eval/b/results.json")
+
+    calls.clear()
+    rep = gate_mod.gate(cfg, str(a), champion=str(b))  # different model: cache must not match
+    assert calls == [str(a), str(b)]
+    assert rep["candidate"]["results_from"] == "scored by this gate"
+
+
+def _overrides(cfg):
+    from omegaconf import OmegaConf
+
+    keep = [
+        "data.root",
+        "run_name",
+        "train.output_dir",
+        "eval.output_dir",
+        "tracking.backend",
+        "tracking.tracking_uri",
+        "registry.enabled",
+        "gate.output_dir",
+    ]
+    return [f"{k}={OmegaConf.select(cfg, k)}" for k in keep]

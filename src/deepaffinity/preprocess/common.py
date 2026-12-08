@@ -17,7 +17,7 @@ import pandas as pd
 from ..config import load_config
 from ..features import Event, clean_event
 from .layout import Layout
-from .manifest import config_hash, warn, write_manifest
+from .manifest import config_hash, guard_overwrite, warn, write_manifest
 from .sources import amazon, synthetic
 from .split import TEMPORAL, SplitSpec
 
@@ -88,6 +88,7 @@ def sample_users(df: pd.DataFrame, max_users: int | None, seed: int) -> pd.DataF
 
 def run(cfg) -> dict:
     layout = Layout.from_cfg(cfg)
+    guard_overwrite(layout.common, {"data_config": config_hash(cfg.data)}, cfg.get("force", False))
     aspects = list(cfg.data.aspects)
     split = SplitSpec.from_cfg(cfg)
     raw = load_raw(cfg)
@@ -134,6 +135,7 @@ def run(cfg) -> dict:
             "split": split.to_dict(),
             "stats": stats,
         },
+        files=["events.parquet"],
     )
     return stats
 

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+import torch
 
 from deepaffinity.config import load_config
 from deepaffinity.evaluation.evaluate import evaluate
@@ -147,3 +148,15 @@ def test_all_policies_use_the_same_eval_users(run):
     first = set(pd.read_parquet(layout.eval_dir("h24h_w7d") / "examples.parquet").user_id)
     allp = set(pd.read_parquet(layout.eval_dir("h24h_w7d_all") / "examples.parquet").user_id)
     assert first == allp
+
+
+def test_batched_embeddings_match_single_passes(run):
+    _, _, bundle = run
+    cfg = run[0]
+    pred = Predictor.from_bundle(str(bundle))
+    hist = load_histories(Layout.from_cfg(cfg).events)
+    users = sorted(hist)[:12]
+    histories = [hist[u][: 2 + i % 7] for i, u in enumerate(users)]  # varied lengths -> padding
+    batched = pred.affinity_embeddings(histories, batch_size=5)
+    for h, b in zip(histories, batched, strict=True):
+        assert torch.allclose(pred.affinity_embedding(h), b, atol=1e-4)

@@ -17,17 +17,15 @@ dependencies = [
   "numpy>=1.26",
   "tqdm>=4.66",
   "tokenizers>=0.20",
-  "mlflow-skinny>=3.18.0",
+  "mlflow>=3.18.0",            # full MLflow: sqlite tracking store + model registry
 ]
 
 [project.optional-dependencies]
-track = ["mlflow>=2.16"]
+track = []                    # kept so old commands still work; mlflow is now a core dependency
 hub = ["huggingface_hub>=0.25", "safetensors>=0.4"]
-sft = ["peft>=0.13", "datasets>=3.0"]
-mlx = ["mlx-lm>=0.19; sys_platform == 'darwin'"]
-demo = ["gradio>=5.0"]
 dashboard = ["streamlit>=1.40"]
-dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8"]
+serve = ["fastapi>=0.115", "uvicorn>=0.30"]
+dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8", "fastapi>=0.115", "httpx>=0.27"]
 
 [project.scripts]
 da-preprocess-common = "deepaffinity.preprocess.common:main"
@@ -37,6 +35,11 @@ da-preprocess-infer = "deepaffinity.preprocess.infer:main"
 da-train = "deepaffinity.training.train:main"
 da-evaluate = "deepaffinity.evaluation.evaluate:main"
 da-embed = "deepaffinity.inference.embed:main"
+da-gate = "deepaffinity.evaluation.gate:main"
+da-publish = "deepaffinity.hub:main"
+da-serve = "deepaffinity.serving.app:main"
+da-new = "deepaffinity.experiment:new"
+da-archive = "deepaffinity.experiment:archive_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/deepaffinity"]

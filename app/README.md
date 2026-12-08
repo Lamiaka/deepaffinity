@@ -30,7 +30,7 @@ Batch embeddings for all users: `da-preprocess-infer <config>` then
 ## Dashboard
 
 ```bash
-uv sync --extra track --extra hub --extra dashboard   # list every extra you use: uv sync removes the others
+uv sync --extra dev --extra hub --extra dashboard --extra serve   # list every extra you use: uv sync removes the others
 uv run streamlit run app/dashboard.py
 ```
 

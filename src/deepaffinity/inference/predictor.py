@@ -54,16 +54,41 @@ class Predictor:
         ]
 
     # model calls --------------------------------------------------------------------
-    @torch.no_grad()
     def affinity_embedding(self, history) -> torch.Tensor:
         """Embedding at the last event's [CLS], shape (H,). What production caches offline."""
-        events = self.prepare(history)
-        if not events:
-            raise ValueError("empty history")
-        enc = encode_history(events, self.tok, self.fmt)
-        ids = torch.tensor([enc.input_ids], device=self.device)
-        pos = torch.tensor([[enc.cls_positions[-1]]], device=self.device)
-        return self.model.affinity_embeddings(ids, torch.ones_like(ids), pos)[0, 0]
+        return self.affinity_embeddings([history])[0]
+
+    @torch.no_grad()
+    def affinity_embeddings(self, histories: Sequence, batch_size: int = 32) -> torch.Tensor:
+        """Batched affinity_embedding for many histories: (N, H), in input order.
+
+        Histories are sorted by length so each batch pads little; padding is on the right, so
+        the causal backbone gives every [CLS] the same state as an unpadded single pass."""
+        encs = []
+        for h in histories:
+            events = self.prepare(h)
+            if not events:
+                raise ValueError("empty history")
+            encs.append(encode_history(events, self.tok, self.fmt))
+        hidden = self.model.backbone.config.hidden_size
+        out = torch.empty(len(encs), hidden, device=self.device)
+        order = sorted(range(len(encs)), key=lambda i: len(encs[i].input_ids))
+        pad = self.tok.pad_token_id
+        for b in range(0, len(order), batch_size):
+            idx = order[b : b + batch_size]
+            L = max(len(encs[i].input_ids) for i in idx)
+            ids = torch.full((len(idx), L), pad, dtype=torch.long)
+            mask = torch.zeros((len(idx), L), dtype=torch.long)
+            for r, i in enumerate(idx):
+                n = len(encs[i].input_ids)
+                ids[r, :n] = torch.tensor(encs[i].input_ids)
+                mask[r, :n] = 1
+            pos = torch.tensor([[encs[i].cls_positions[-1]] for i in idx])
+            emb = self.model.affinity_embeddings(
+                ids.to(self.device), mask.to(self.device), pos.to(self.device)
+            )
+            out[torch.tensor(idx, device=self.device)] = emb[:, 0].to(out.dtype)
+        return out
 
     @torch.no_grad()
     def score_embedding(
@@ -108,7 +133,12 @@ class Predictor:
         allow_unk=False (default): the best KNOWN value, so the model always commits, like the
         heuristic baselines. allow_unk=True: "<unk>" may win, which metrics treat as abstaining.
         """
-        emb = self.affinity_embedding(history)
+        return self.predict_from_embedding(self.affinity_embedding(history), queries, allow_unk)
+
+    def predict_from_embedding(
+        self, emb: torch.Tensor, queries: Sequence[tuple[str, str]], allow_unk: bool = False
+    ) -> list[str]:
+        """predict_many for a precomputed embedding (heads only; see affinity_embeddings)."""
         out = []
         for aspect, category in queries:
             p = self.score_embedding(emb, category, [aspect])[aspect]

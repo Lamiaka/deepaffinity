@@ -14,56 +14,86 @@ from collections import defaultdict
 from pathlib import Path
 
 import pandas as pd
+from tqdm import tqdm
 
 from ..config import load_config
 from ..device import pick_device
 from ..features import LabelSpace
+from ..lineage import (
+    build_lineage,
+    config_yaml,
+    file_sha256,
+    read_bundle_lineage,
+    summary_tags,
+)
+from ..modeling.bundle import resolve_bundle_path
 from ..preprocess.common import load_histories
 from ..preprocess.layout import Layout
 from ..preprocess.manifest import read_manifest
 from ..preprocess.split import SplitSpec
 from ..preprocess.targets import TargetPolicy
+from ..registry import rel_path
 from ..tracking import make_tracker
 from .heuristics import MCV, MRV, PMCV
 from .metrics import report
 
 
 def _score(examples: pd.DataFrame, histories, predict_user) -> dict[str, float]:
-    """predict_user(history, [(aspect, category), ...]) -> [value, ...]"""
+    """predict_user((user_id, cutoff), history, [(aspect, category), ...]) -> [value, ...]"""
     per = defaultdict(lambda: ([], []))
     for (uid, cutoff), g in examples.groupby(["user_id", "cutoff_ts"], sort=False):
         hist = [e for e in histories[uid] if e.ts < cutoff]
-        preds = predict_user(hist, list(zip(g.aspect, g.category, strict=True)))
+        preds = predict_user((uid, int(cutoff)), hist, list(zip(g.aspect, g.category, strict=True)))
         for a, p, gold in zip(g.aspect, preds, g.gold, strict=True):
             per[a][0].append(p)
             per[a][1].append(gold)
     return report(dict(per))
 
 
-def evaluate(cfg, checkpoint: str | None = None) -> dict[str, dict[str, dict[str, float]]]:
+def _embed_eval_users(cfg, layout, histories, pred) -> dict[tuple[str, int], object]:
+    users = pd.read_parquet(layout.root / "eval" / "users.parquet")
+    keys = [(u, int(c)) for u, c in zip(users.user_id, users.cutoff_ts, strict=True)]
+    batch = int(cfg.eval.get("batch_size", 32))
+    out = {}
+    chunk = batch * 20  # bounded memory + progress output
+    for s in tqdm(range(0, len(keys), chunk), desc="embed eval users", unit="chunk"):
+        part = keys[s : s + chunk]
+        hists = [[e for e in histories[u] if e.ts < c] for u, c in part]
+        embs = pred.affinity_embeddings(hists, batch_size=batch)
+        out.update(zip(part, embs, strict=True))
+    return out
+
+
+def evaluate(
+    cfg, checkpoint: str | None = None, baselines: bool = True
+) -> dict[str, dict[str, dict[str, float]]]:
     layout = Layout.from_cfg(cfg)
     labels = LabelSpace.load(layout.labels)
-    split = SplitSpec.from_cfg(cfg)
     histories = load_histories(layout.events)
-    limit = split.train_limit_ts
-    train_hist = [[e for e in histories[u] if e.ts < limit] for u in split.train_users(histories)]
-    mcv = MCV().fit(train_hist, labels.aspect_names)
-    pmcv, mrv = PMCV(mcv), MRV(mcv)
 
     def in_vocab(fn):
         # heuristics may name values outside the label space: those become <unk>
         # (an abstention), so every model chooses from the same vocabulary
-        def wrapped(h, q):
-            preds = fn(h, q)
+        def wrapped(key, h, q):
+            preds = fn(key, h, q)
             return [labels.aspects[a].canonical(p) for (a, _), p in zip(q, preds, strict=True)]
 
         return wrapped
 
-    models = {
-        "MCV": in_vocab(lambda h, q: [mcv.predict(a, c) for a, c in q]),
-        "PMCV": in_vocab(lambda h, q: [pmcv.predict(h, a, c) for a, c in q]),
-        "MRV": in_vocab(lambda h, q: [mrv.predict(h, a, c) for a, c in q]),
-    }
+    models = {}
+    if baselines:
+        split = SplitSpec.from_cfg(cfg)
+        limit = split.train_limit_ts
+        train_hist = [
+            [e for e in histories[u] if e.ts < limit] for u in split.train_users(histories)
+        ]
+        mcv = MCV().fit(train_hist, labels.aspect_names)
+        pmcv, mrv = PMCV(mcv), MRV(mcv)
+        models |= {
+            "MCV": in_vocab(lambda k, h, q: [mcv.predict(a, c) for a, c in q]),
+            "PMCV": in_vocab(lambda k, h, q: [pmcv.predict(h, a, c) for a, c in q]),
+            "MRV": in_vocab(lambda k, h, q: [mrv.predict(h, a, c) for a, c in q]),
+        }
     if checkpoint:
         from ..inference import Predictor
 
@@ -74,9 +104,12 @@ def evaluate(cfg, checkpoint: str | None = None) -> dict[str, dict[str, dict[str
         # variant lets "<unk>" win, trading recall for precision
         # in_vocab: a model trained with another normalizer (e.g. v1 on a v2 eval set) has its
         # answers mapped into this dataset's canonical values before scoring
-        models["DeepAffinity"] = in_vocab(pred.predict_many)
+        # the backbone runs ONCE per evaluation user (every policy shares the same users and
+        # cutoffs), batched; each policy then only applies the small heads to cached embeddings
+        embs = _embed_eval_users(cfg, layout, histories, pred)
+        models["DeepAffinity"] = in_vocab(lambda k, h, q: pred.predict_from_embedding(embs[k], q))
         models["DeepAffinity-abstain"] = in_vocab(
-            lambda h, q: pred.predict_many(h, q, allow_unk=True)
+            lambda k, h, q: pred.predict_from_embedding(embs[k], q, allow_unk=True)
         )
         if pred.labels.normalizer != labels.normalizer:
             print(
@@ -96,6 +129,38 @@ def evaluate(cfg, checkpoint: str | None = None) -> dict[str, dict[str, dict[str
     return results
 
 
+def eval_lineage(cfg, checkpoint: str | None, run_id: str | None = None) -> dict:
+    """Eval-set lineage plus a pointer to the model's own training lineage."""
+    layout = Layout.from_cfg(cfg)
+    lin = build_lineage(cfg, layout, "eval", ["common", "train", "eval"], mlflow_run_id=run_id)
+    if checkpoint:
+        lin["checkpoint"] = checkpoint_identity(checkpoint)
+    return lin
+
+
+def checkpoint_identity(checkpoint: str) -> dict:
+    """Who the scored model is. heads_sha256 fingerprints the exact weights cheaply (the heads
+    file is small and changes with every training step), so cached results can be matched."""
+    path = resolve_bundle_path(checkpoint)
+    model = read_bundle_lineage(path)
+    return {
+        "path": rel_path(checkpoint),
+        "heads_sha256": file_sha256(path / "heads.pt"),
+        "train_run_id": model.get("mlflow_run_id"),
+        "train_git_sha": model.get("git", {}).get("sha"),
+        "train_config_hash": model.get("config_hash"),
+        "train_data_root": model.get("data", {}).get("root"),
+        "registry": model.get("registry"),
+    }
+
+
+def log_results(tracker, results: dict, out: Path) -> None:
+    for policy, per_model in results.items():
+        for model, metrics in per_model.items():
+            tracker.log_metrics({f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()})
+    tracker.log_artifact(str(out / "results.json"))
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = argv if argv is not None else sys.argv[1:]
     cfg = load_config(argv[0], argv[1:])
@@ -103,14 +168,32 @@ def main(argv: list[str] | None = None) -> None:
     results = evaluate(cfg, checkpoint)
     out = Path(cfg.eval.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "results.json").write_text(json.dumps(results, indent=1))
     tracker = make_tracker(cfg.tracking)
+    lineage = eval_lineage(cfg, checkpoint, tracker.run_id)
+    (out / "results.json").write_text(json.dumps(results, indent=1))
+    (out / "lineage.json").write_text(json.dumps(lineage, indent=1, default=str))
     tracker.log_params({"eval.checkpoint": checkpoint or "none"})
+    ck = lineage.get("checkpoint") or {}
+    tracker.set_tags(
+        {
+            **summary_tags(lineage),
+            "stage": "eval",
+            "checkpoint.train_run_id": ck.get("train_run_id"),
+            "checkpoint.train_git_sha": ck.get("train_git_sha"),
+            **(
+                {"checkpoint.registry": f"{ck['registry']['name']}/{ck['registry']['version']}"}
+                if ck.get("registry")
+                else {}
+            ),
+        }
+    )
+    tracker.log_dict(lineage, "lineage/lineage.json")
+    tracker.log_text(config_yaml(cfg), "lineage/config.yaml")
+    log_results(tracker, results, out)
     for policy, per_model in results.items():
         for model, metrics in per_model.items():
-            tracker.log_metrics({f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()})
-            print(f"{policy:>16} {model:>12} mean F1 {metrics['mean/f1']:.4f}")
-    tracker.log_artifact(str(out / "results.json"))
+            print(f"{policy:>16} {model:>20} mean F1 {metrics['mean/f1']:.4f}")
+    print(f"eval set id {lineage.get('eval_set_id')}  ->  {out / 'results.json'}")
     tracker.close()
 
 

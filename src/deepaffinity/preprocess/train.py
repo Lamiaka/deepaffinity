@@ -28,7 +28,7 @@ from ..features.encoding import tokenizer_fingerprint
 from ..features.tokenizer import build_tokenizer, text_format
 from .common import load_histories
 from .layout import Layout
-from .manifest import config_hash, read_manifest, warn, write_manifest
+from .manifest import config_hash, guard_overwrite, read_manifest, warn, write_manifest
 from .split import SplitSpec
 from .targets import TargetPolicy, training_targets
 
@@ -73,6 +73,15 @@ def run(cfg) -> dict:
     limit = split.train_limit_ts
     aspects = list(cfg.data.aspects)
     policy = TargetPolicy.from_cfg(cfg.preprocess.train_policy)
+    guard_overwrite(
+        layout.train,
+        {
+            "policy": policy.__dict__,
+            "text_format": text_format(cfg.model).to_dict(),
+            "labels_config": config_hash(cfg.preprocess.labels),
+        },
+        cfg.get("force", False),
+    )
     all_histories = load_histories(layout.events)
     histories = {u: all_histories[u] for u in split.train_users(all_histories)}
     labels = build_label_space(
@@ -137,8 +146,10 @@ def run(cfg) -> dict:
             "tokenizer_fingerprint": tokenizer_fingerprint(tok),
             "common_created": common["created"],
             "config": config_hash(cfg.preprocess),
+            "labels_config": config_hash(cfg.preprocess.labels),
             "stats": stats,
         },
+        files=["shards.parquet", "labels.json"],
     )
     return stats
 

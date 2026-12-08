@@ -1,6 +1,8 @@
-# Continuous delivery: on a version tag, re-run the tests, then publish the model card / demo.
-# Models are trained locally and pushed with `python -m deepaffinity.hub`; this workflow
-# only ships code-side artefacts. Needs the HF_TOKEN repository secret.
+# Continuous delivery: on a version tag (git tag v0.2.0 && git push --tags), re-run the tests,
+# build the serving image, push the image to GitHub Container Registry
+# (ghcr.io/<owner>/<repo>:<tag> and :latest) and create a GitHub release.
+# Models are trained locally and published with da-publish; the image loads one at run time
+# (DA_MODEL), so code and model are versioned and rolled out independently.
 name: Release
 on:
   push:
@@ -11,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,12 +21,28 @@ jobs:
           python-version: "3.11"
       - run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev,hub]"
+          pip install -e ".[dev,hub,serve]"
       - run: pytest -q
-      - name: Build package
-        run: pip install build && python -m build
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: GIT_SHA=${{ github.sha }}
       - name: GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
           generate_release_notes: true

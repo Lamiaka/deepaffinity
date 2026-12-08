@@ -4,6 +4,8 @@
 <dir>/heads.pt        category embedding + aspect heads
 <dir>/labels.json     label space from training preprocessing
 <dir>/bundle.json     text format, tokenizer fingerprint, training-data manifest
+<dir>/lineage.json    git commit, resolved-config hash, data manifests + hashes, run id
+<dir>/config.yaml     the fully resolved training config
 """
 
 from __future__ import annotations
@@ -28,6 +30,8 @@ def save_bundle(
     labels: LabelSpace,
     fmt: TextFormat,
     train_manifest: dict | None = None,
+    lineage: dict | None = None,
+    config_text: str | None = None,
 ) -> None:
     path = Path(path)
     path.mkdir(parents=True, exist_ok=True)
@@ -51,15 +55,27 @@ def save_bundle(
             default=str,
         )
     )
+    if lineage is not None:
+        (path / "lineage.json").write_text(json.dumps(lineage, indent=1, default=str))
+    if config_text is not None:
+        (path / "config.yaml").write_text(config_text)
+
+
+def resolve_bundle_path(path: str | Path) -> Path:
+    p = Path(path)
+    if p.exists():
+        return p
+    from huggingface_hub import snapshot_download
+
+    repo, _, rev = str(path).partition("@")
+    return Path(snapshot_download(repo, revision=rev or None))
 
 
 def load_bundle(path: str | Path, device: str | torch.device = "cpu"):
-    """Returns (model, tokenizer, labels, fmt, meta). `path` may be a local dir or Hub repo id."""
-    path = Path(path)
-    if not path.exists():
-        from huggingface_hub import snapshot_download
+    """Returns (model, tokenizer, labels, fmt, meta).
 
-        path = Path(snapshot_download(str(path)))
+    `path` may be a local dir, a Hub repo id, or `repo_id@revision` (a pinned Hub commit)."""
+    path = resolve_bundle_path(path)
     meta = json.loads((path / "bundle.json").read_text())
     labels = LabelSpace.load(path / "labels.json")
     tok = AutoTokenizer.from_pretrained(path / "backbone")

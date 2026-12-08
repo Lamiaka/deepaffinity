@@ -16,7 +16,7 @@ jobs:
       - name: Install (CPU torch)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]"
+          pip install -e ".[dev,serve]"
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: Tests (includes end-to-end smoke run)
@@ -28,3 +28,19 @@ jobs:
           name: smoke-outputs
           path: outputs/smoke/*.json
           retention-days: 7
+      # the serving image, tested against the smoke model just trained above
+      - name: Docker build
+        run: docker build --build-arg GIT_SHA=${{ github.sha }} -t deepaffinity-serve:ci .
+      - name: Docker smoke test
+        run: |
+          chmod -R a+rX outputs/smoke/checkpoints/final
+          docker run -d --name da -p 8000:8000 \
+            -v "$PWD/outputs/smoke/checkpoints/final:/model:ro" -e DA_MODEL=/model \
+            deepaffinity-serve:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 2; done
+          curl -sf localhost:8000/health | python -m json.tool
+          curl -sf -X POST localhost:8000/predict -H 'content-type: application/json' \
+            -d '{"history":[{"ts":1600000000,"text":"shoe","category":"shoes","aspects":{"size":"9"}}],"category":"shoes"}'
+      - name: Container logs
+        if: failure()
+        run: docker logs da || true
