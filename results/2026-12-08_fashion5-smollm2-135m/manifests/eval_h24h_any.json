@@ -1,0 +1,34 @@
+{
+ "stage": "eval",
+ "created": "2026-12-07T16:11:54",
+ "git_sha": "unknown",
+ "policy": {
+  "name": "h24h_any",
+  "horizon_hours": 24,
+  "window_days": null,
+  "selection": "first",
+  "min_history": 1
+ },
+ "split": {
+  "mode": "temporal",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "labels_from": "data/processed/fashion_5core/v1/train/labels.json",
+ "train_created": "2026-12-07T16:11:41",
+ "stats": {
+  "examples": 2423,
+  "users_with_target": 989,
+  "user_coverage": 0.989,
+  "gold_unk": 636,
+  "gold_unk_rate": 0.2624845233182006,
+  "per_aspect": {
+   "color": 903,
+   "size": 786,
+   "brand": 734
+  },
+  "users_window_past_data_end": 0
+ }
+}

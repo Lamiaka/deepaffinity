@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "deepaffinity"
+version = "0.1.0"
+description = "Open replication of DeepAffinity (arXiv 2609.02468): long-term aspect preference prediction with small language models"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.4",
+  "transformers>=4.56",
+  "omegaconf>=2.3",
+  "pandas>=2.2",
+  "pyarrow>=16",
+  "numpy>=1.26",
+  "tqdm>=4.66",
+  "tokenizers>=0.20",
+  "mlflow-skinny>=3.18.0",
+]
+
+[project.optional-dependencies]
+track = ["mlflow>=2.16"]
+hub = ["huggingface_hub>=0.25", "safetensors>=0.4"]
+sft = ["peft>=0.13", "datasets>=3.0"]
+mlx = ["mlx-lm>=0.19; sys_platform == 'darwin'"]
+demo = ["gradio>=5.0"]
+dashboard = ["streamlit>=1.40"]
+dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8"]
+
+[project.scripts]
+da-preprocess-common = "deepaffinity.preprocess.common:main"
+da-preprocess-train = "deepaffinity.preprocess.train:main"
+da-preprocess-eval = "deepaffinity.preprocess.eval:main"
+da-preprocess-infer = "deepaffinity.preprocess.infer:main"
+da-train = "deepaffinity.training.train:main"
+da-evaluate = "deepaffinity.evaluation.evaluate:main"
+da-embed = "deepaffinity.inference.embed:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/deepaffinity"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

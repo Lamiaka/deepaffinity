@@ -1,0 +1,22 @@
+# Quick format check on the tiny AMAZON_FASHION 5-core file (not a real experiment).
+# The file has ~30 users with 2+ purchases spread over 2009-2018, so the split is early
+# and evaluation looks at ANY later purchase (no window); expect only a handful of users.
+base: fashion.yaml
+run_name: fashion-check
+data:
+  name: fashion_check
+  reviews_path: data/raw/AMAZON_FASHION_5.json.gz
+  meta_path: data/raw/meta_AMAZON_FASHION.json.gz
+  min_purchases: 2
+  drop_top_frac: 0.0
+  split_ts: 1498867200      # 2017-07-01 (most purchases are 2016-2018)
+preprocess:
+  labels: {min_label_count: 2, max_labels: 10000, min_category_count: 1}
+  eval_policies:
+    - {name: h24h_any, horizon_hours: 24, window_days: null, selection: first}
+    - {name: h24h_any_all, horizon_hours: 24, window_days: null, selection: all}
+  eval_max_users: 200
+train:
+  max_steps: 50
+  warmup_steps: 5
+  save_every: 0

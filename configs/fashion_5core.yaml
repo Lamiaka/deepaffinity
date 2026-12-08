@@ -1,0 +1,18 @@
+# Fashion replica on the Amazon 2018 Clothing, Shoes and Jewelry 5-core file
+# (every user and item has 5+ reviews before variant copies are collapsed).
+# Inherits model, training and the split mode from fashion.yaml / base.yaml.
+base: fashion.yaml
+run_name: fashion5-smollm2-135m
+data:
+  name: fashion_5core
+  reviews_path: data/raw/Clothing_Shoes_and_Jewelry_5.json.gz
+  meta_path: data/raw/meta_Clothing_Shoes_and_Jewelry.json.gz
+preprocess:
+  eval_policies:
+    - {name: h24h_w7d, horizon_hours: 24, window_days: 7, selection: first}
+    - {name: h0_w7d, horizon_hours: 0, window_days: 7, selection: first}
+    - {name: h7d_w7d, horizon_hours: 168, window_days: 7, selection: first}
+    - {name: h30d_w30d, horizon_hours: 720, window_days: 30, selection: first}
+    - {name: h24h_w7d_all, horizon_hours: 24, window_days: 7, selection: all}
+    # Reviews are sparser than purchases, so also score the next later review at any distance.
+    - {name: h24h_any, horizon_hours: 24, window_days: null, selection: first}

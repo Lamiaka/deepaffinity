@@ -1,0 +1,11 @@
+# Fashion replica (paper Table 1) on Amazon Reviews 2018, Clothing, Shoes and Jewelry.
+base: base.yaml
+run_name: fashion-smollm2-135m
+data:
+  name: fashion
+  source: amazon2018
+  reviews_path: data/raw/Clothing_Shoes_and_Jewelry.json.gz
+  meta_path: data/raw/meta_Clothing_Shoes_and_Jewelry.json.gz
+  aspect_map: {"Size:": size, "Color:": color}
+  aspects: [brand, size, color]
+  split_ts: 1530403200      # 2018-07-01

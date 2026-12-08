@@ -1,0 +1,17 @@
+# Same as the first 5-core run (configs/fashion_5core.yaml + the settings it was trained with),
+# changing ONE thing: aspect values are canonicalised (data.normalizer v2), so x-large = xl,
+# gray = grey, "8 b(m) us" = 8, "black suede" = black. Direct comparison with
+# checkpoints/fashion5-smollm2-135m. Own data folder, so the v1 data stays reproducible.
+base: fashion_5core.yaml
+run_name: fashion-smollm2-135m_norm
+data:
+  version: v1-norm
+  normalizer: v2
+model:
+  gradient_checkpointing: true
+train:
+  micro_batch_size: 4
+  grad_accum: 4             # 16 histories per step, as in the first run
+  max_steps: 5000
+  warmup_steps: 250
+  save_every: 1000

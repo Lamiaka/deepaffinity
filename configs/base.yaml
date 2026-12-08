@@ -1,0 +1,74 @@
+# Shared defaults. Paper values in comments where we scale down for a MacBook (M4 Pro, MPS).
+seed: 0
+run_name: default
+checkpoint: null            # model bundle for da-evaluate / da-embed
+
+data:
+  root: data/processed      # outputs go to <root>/<name>/<version>/{common,train,eval,infer}
+  name: default
+  version: v1
+  min_purchases: 3          # paper: drop users with < 3 purchases
+  drop_top_frac: 0.01       # paper: drop top 1% most active users
+  filter_on_train_only: false  # true: count activity before split_ts only
+  max_users: 300000
+  normalizer: v1            # aspect value canonicalisation: v1 = lowercase/trim only;
+                            # v2 = also merge spellings (x-large=xl, gray=grey, 8 b(m) us=8)
+  split:
+    mode: temporal          # temporal (paper: one global date, data.split_ts)
+                            # | random_cutoff (held-out users, each with a random cutoff)
+    eval_user_frac: 0.1     # random_cutoff: share of users held out for evaluation
+    max_cutoff_ts: null     # random_cutoff: optional global cap (train before, eval after)
+    seed: ${seed}
+
+preprocess:
+  labels:
+    min_label_count: 50     # paper: 2000 (on tens of millions of users)
+    max_labels: 10000       # paper: cap 10K labels per aspect
+    min_category_count: 20
+  train_policy:             # ONE policy for training targets
+    name: h24h
+    horizon_hours: 24       # paper: label >= 24h after the history ends
+    window_days: null
+    selection: first
+    min_history: 1
+  eval_policies:            # a grid: one fixed eval set each
+    - {name: h24h_w7d, horizon_hours: 24, window_days: 7, selection: first}   # paper setting
+    - {name: h0_w7d, horizon_hours: 0, window_days: 7, selection: first}      # includes session
+    - {name: h7d_w7d, horizon_hours: 168, window_days: 7, selection: first}
+    - {name: h30d_w30d, horizon_hours: 720, window_days: 30, selection: first}
+    - {name: h24h_w7d_all, horizon_hours: 24, window_days: 7, selection: all}
+  eval_max_users: 1000      # sampled ONCE, shared by all policies (paper: 1K / 20K samples)
+  infer_cutoff_ts: null     # null = use full histories
+
+model:
+  backbone: models/SmolLM2-135M          # local folder the model is loaded from
+  backbone_hub_id: HuggingFaceTB/SmolLM2-135M   # downloaded from here only if the folder is missing
+  backbone_revision: null                # pin a Hub commit for reproducibility
+  tokenizer: null           # null = backbone's tokenizer
+  max_length: 1024          # paper: 2048
+  structured: true          # false = plain-text stringification ablation
+  category_dim: 64
+  gradient_checkpointing: true
+
+train:
+  device: auto              # cuda > mps > cpu
+  micro_batch_size: 8
+  grad_accum: 8             # effective batch 64 (paper: 64 fashion, 128 all-categories)
+  lr: 5.0e-4                # paper
+  weight_decay: 0.01
+  warmup_steps: 1000        # paper
+  max_steps: 10000          # paper: 200K fashion, 380K all-categories
+  max_grad_norm: 1.0
+  bf16: true
+  log_every: 20
+  save_every: 2000
+  output_dir: checkpoints/${run_name}   # checkpoints stay local
+
+eval:
+  output_dir: outputs/eval/${run_name}
+
+tracking:
+  backend: mlflow
+  experiment: deepaffinity
+  run_name: ${run_name}
+  tracking_uri: sqlite:///mlflow.db   # metadata in mlflow.db, run artefacts in ./mlruns/

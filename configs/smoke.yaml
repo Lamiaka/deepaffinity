@@ -1,0 +1,41 @@
+# Whole pipeline in under a minute on CPU with no downloads. Used by tests and CI.
+base: base.yaml
+run_name: smoke
+data:
+  root: outputs/smoke/data
+  name: synthetic
+  source: synthetic
+  synthetic: {n_users: 150, seed: 0}
+  aspects: [brand, size, color]
+  max_users: null
+  split_ts: 1612000000      # leaves ~60 days of synthetic data after the split
+preprocess:
+  labels: {min_label_count: 1, max_labels: 100, min_category_count: 1}
+  eval_policies:
+    - {name: h24h_w7d, horizon_hours: 24, window_days: 7, selection: first}
+    - {name: h7d_w14d, horizon_hours: 168, window_days: 14, selection: first}
+    - {name: h24h_w7d_all, horizon_hours: 24, window_days: 7, selection: all}
+  eval_max_users: 100
+model:
+  backbone: tiny-random
+  tokenizer: tiny
+  max_length: 256
+  gradient_checkpointing: false
+  random_init: {model_type: llama, vocab_size: 600, hidden_size: 64, intermediate_size: 128,
+                num_hidden_layers: 2, num_attention_heads: 4, num_key_value_heads: 2,
+                max_position_embeddings: 512}
+train:
+  device: cpu
+  micro_batch_size: 8
+  grad_accum: 1
+  warmup_steps: 5
+  max_steps: 60
+  bf16: false
+  log_every: 10
+  save_every: 0
+  output_dir: outputs/smoke/checkpoints
+  progress: false
+eval:
+  output_dir: outputs/smoke/eval
+tracking:
+  backend: none

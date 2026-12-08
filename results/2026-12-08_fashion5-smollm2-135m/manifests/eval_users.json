@@ -1,0 +1,13 @@
+{
+ "stage": "eval_users",
+ "created": "2026-12-07T16:11:54",
+ "git_sha": "unknown",
+ "users": 1000,
+ "split": {
+  "mode": "temporal",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ }
+}

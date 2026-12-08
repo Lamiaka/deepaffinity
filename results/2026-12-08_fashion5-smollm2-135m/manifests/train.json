@@ -1,0 +1,47 @@
+{
+ "stage": "train",
+ "created": "2026-12-07T16:11:41",
+ "git_sha": "unknown",
+ "aspects": [
+  "brand",
+  "size",
+  "color"
+ ],
+ "split": {
+  "mode": "temporal",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "policy": {
+  "name": "h24h",
+  "horizon_hours": 24,
+  "window_days": null,
+  "selection": "first",
+  "min_history": 1
+ },
+ "text_format": {
+  "structured": true,
+  "max_length": 1024
+ },
+ "tokenizer": "models/SmolLM2-135M",
+ "tokenizer_fingerprint": "3d7b7bfee917caeb",
+ "common_created": "2026-12-07T16:08:15",
+ "config": "0bd43b0029ac",
+ "stats": {
+  "users": 279196,
+  "labels": 3969487,
+  "labels_unk": 761623,
+  "unk_rate": 0.191869377579521,
+  "train_users_total": 300000,
+  "eval_users_excluded": 0,
+  "users_truncated": 52898,
+  "label_sizes": {
+   "brand": 4220,
+   "size": 1547,
+   "color": 2465
+  },
+  "categories": 10000
+ }
+}

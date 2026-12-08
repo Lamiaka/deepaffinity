@@ -1,0 +1,19 @@
+# Second 5-core run: shorter histories (most recent 512 tokens) so more users fit in a night,
+# and 10x more evaluation users for a trustworthy results table.
+# Writes to its own data version (data/processed/fashion_5core/v2-len512) and checkpoint
+# folder, so the first run (configs/fashion_5core.yaml) stays reproducible.
+base: fashion_5core.yaml
+run_name: fashion5-len512
+data:
+  version: v2-len512
+model:
+  max_length: 512
+  gradient_checkpointing: true
+preprocess:
+  eval_max_users: 10000
+train:
+  micro_batch_size: 8
+  grad_accum: 4          # 32 histories per step
+  max_steps: 5000        # 160k histories, about 0.57 epoch of the 279k training users
+  warmup_steps: 250
+  save_every: 1000

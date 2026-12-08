@@ -1,0 +1,17 @@
+# All-categories replica (paper Table 2) on Amazon Reviews 2023. Concatenate the category
+# files you want into one reviews and one meta file first (see README).
+base: base.yaml
+run_name: allcat-smollm2-135m
+data:
+  name: allcat
+  source: amazon2023
+  reviews_path: data/raw/allcat_reviews.jsonl.gz
+  meta_path: data/raw/allcat_meta.jsonl.gz
+  aspect_map: {Brand: brand, Color: color, Size: size, Style: style, Theme: theme,
+               Character: character, "Sport Type": sport, Material: material}
+  aspects: [brand, color, size, style, theme, character, sport, material]
+  split_ts: 1690848000      # 2023-08-01
+preprocess:
+  eval_max_users: 20000
+train:
+  grad_accum: 16            # effective batch 128 like the paper
