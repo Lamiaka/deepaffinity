@@ -22,7 +22,7 @@
 | MRV | 0.022 | 0.094 | 0.121 | 0.079 |
 | DeepAffinity | 0.136 | 0.200 | 0.218 | 0.185 |
 
-Same picture on every policy in the grid (full table in the repo README).
+Same picture on every policy in the grid (full table in `results/README.md`).
 
 ## Learnings
 

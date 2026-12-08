@@ -44,7 +44,7 @@ def test_da_new_creates_config_page_and_index_row(tmp_path, monkeypatch):
     (tmp_path / "configs/parent.yaml").write_text("base: base.yaml\nrun_name: parent\n")
     (tmp_path / "labbook").mkdir()
     (tmp_path / "labbook/007-x.md").write_text("# 007")
-    (tmp_path / "labbook/README.md").write_text("| # | Experiment |\n|---|---|\n")
+    (tmp_path / "labbook/README.md").write_text("| # | Experiment |\n|---|---|\n\n## Next steps\n")
     experiment.new(
         [
             "exp-a",
@@ -60,7 +60,9 @@ def test_da_new_creates_config_page_and_index_row(tmp_path, monkeypatch):
     assert "base: parent.yaml" in cfg and "run_name: exp-a" in cfg and "version: v9" in cfg
     page = (tmp_path / "labbook/008-exp-a.md").read_text()
     assert "does it help?" in page and "make preprocess CONFIG=configs/exp-a.yaml" in page
-    assert "| 008 | exp-a | to run |" in (tmp_path / "labbook/README.md").read_text()
+    index = (tmp_path / "labbook/README.md").read_text()
+    assert "| 008 | exp-a | to run |" in index
+    assert index.index("| 008 |") < index.index("## Next steps")  # row stays in the table
     with pytest.raises(SystemExit):
         experiment.new(["exp-a", "--from", "configs/parent.yaml"])
 

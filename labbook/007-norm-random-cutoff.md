@@ -4,7 +4,7 @@
 - **Question:** how does DeepAffinity compare with the heuristics when evaluated on users it
   never trained on, at cutoffs placed at their own purchase times?
 - **Hypothesis:** the 24h horizon now works as intended (measured from the user's last event,
-  see "Target policies" in the README), so `h0_w7d` and `h24h_w7d` differ, and the gap between
+  see "Target policies" in `data/README.md`), so `h0_w7d` and `h24h_w7d` differ, and the gap between
   same-session and long-term prediction becomes visible.
 - **Config:** `configs/fashion_5core_norm_rndcutoff.yaml` = 006 (`normalizer: v2`, same model
   and training settings) + `data.split.mode: random_cutoff` (10% of users held out by hashed

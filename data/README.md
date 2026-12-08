@@ -62,3 +62,65 @@ Face on first use.
 | `text` | str | item title or query, max 200 chars |
 | `category` | str | category path joined by ` > ` |
 | `aspects` | str | JSON object, normalised lower-case values, e.g. `{"brand": "acme", "size": "m"}` |
+
+## Task definition
+
+How the raw events become training and evaluation examples. These choices define the task,
+so they live in preprocessing only.
+
+* **Train/eval split** (`preprocess/split.py`, `data.split.mode`): `temporal` (paper: one
+  global date `data.split_ts`) or `random_cutoff` (a seeded share of users is held out and
+  never trained on; each held-out user gets their own random cutoff; optional
+  `max_cutoff_ts` caps training at a date and puts all cutoffs after it).
+* **Unknown values**: every aspect vocabulary starts with `<unk>`. Rare or unseen values are
+  trained as `<unk>`; at evaluation, predicting `<unk>` is an abstention, the main F1 uses
+  in-vocabulary targets (paper-comparable) and `gold_unk_rate` / `f1_incl_unk` report the rest.
+
+### Target policies
+
+A target policy answers one question: **for a given history, which later purchase is the
+"right answer" the model must predict?** It is a definition of the task, not part of the
+model, so it lives in preprocessing only (`preprocess/targets.py`, `TargetPolicy`). Training
+uses one policy; evaluation scores every model on a grid of them. Inference never picks targets.
+
+A policy has four settings:
+
+| Setting | Meaning |
+|---|---|
+| `horizon_hours` | Gap before a purchase can count. 24h (the paper) skips same-session buys, which reflect immediate intent rather than long-term preference |
+| `window_days` | How long after the horizon a purchase can still count. `null` = no limit |
+| `selection` | `first`: only the first qualifying purchase with that aspect. `all`: every qualifying purchase (evaluation only) |
+| `min_history` | Minimum number of history events before a target is made |
+
+A target is made per aspect: the purchase must carry that aspect (a purchase with a size but
+no brand is a size target only). The target's category is the purchased item's category,
+which is what the model is told at prediction time.
+
+**Training** (`h24h`: 24h horizon, no window, first). After *every* history event at time t,
+the label is the first purchase at or after t + 24h and before the training limit:
+
+```
+history ... e_k (t) ----24h----| first purchase with the aspect here = label for e_k's [CLS]
+```
+
+**Evaluation.** Each eval user has one cutoff. The history is everything before it, and the
+targets are purchases in `[max(cutoff, t_last + horizon), cutoff + horizon + window)`, where
+t_last is the last history event.
+
+| Policy | Horizon | Window | Selection | What it measures |
+|---|---|---|---|---|
+| `h24h_w7d` | 24h | 7 days | first | The paper's setting |
+| `h0_w7d` | 0 | 7 days | first | Includes same-session purchases |
+| `h7d_w7d` | 7 days | 7 days | first | Preference one to two weeks out |
+| `h30d_w30d` | 30 days | 30 days | first | Longer-term preference (one to two months out) |
+| `h24h_w7d_all` | 24h | 7 days | all | Every purchase in the week, not just the first |
+| `h24h_any` | 24h | none | first | The next purchase whenever it happens (most users covered) |
+
+Read the grid as "how does accuracy change as we look further ahead, or ask for more?". Window
+policies cover fewer users (16 to 27% of eval users on the 5-core data) than `h24h_any` (99%).
+
+**Caveat with the temporal split.** With one global cutoff date, most users' last history
+event is well before it, so the target window starts at the cutoff and the horizon mainly
+moves the window's end. That is why `h0_w7d` and `h24h_w7d` give almost the same eval sets
+here. With `random_cutoff`, cutoffs sit at a user's own purchase times and the horizon matters
+as intended.

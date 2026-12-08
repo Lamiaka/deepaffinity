@@ -81,8 +81,11 @@ def add_index_row(num: int, name: str, page: str, labbook: Path = LABBOOK) -> No
     index = labbook / "README.md"
     if not index.exists():
         return
-    text = index.read_text().rstrip("\n")
-    index.write_text(text + f"\n| {num:03d} | {name} | to run | pending | [{num:03d}]({page}) |\n")
+    lines = index.read_text().rstrip("\n").split("\n")
+    row = f"| {num:03d} | {name} | to run | pending | [{num:03d}]({page}) |"
+    last = max((i for i, ln in enumerate(lines) if ln.startswith("|")), default=len(lines) - 1)
+    lines.insert(last + 1, row)  # end of the index table; sections below it stay below
+    index.write_text("\n".join(lines) + "\n")
 
 
 def new(argv: list[str] | None = None) -> None:

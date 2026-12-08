@@ -1,8 +1,7 @@
 # Lab book
 
 One page per experiment, named `NNN-short-name.md`. `da-new <name> --from <config>` creates the
-page (from `_template.md`), its config and the index row; see "Running a new experiment" in the
-main README.
+page (from `_template.md`), its config and the index row; see [Running a new experiment](#running-a-new-experiment) below.
 Link each page to its MLflow run(s) and the git SHA. Record negative results too.
 
 | # | Experiment | Status | Mean F1 | Page |
@@ -16,3 +15,43 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 006 | Canonical aspect values (normalizer v2) | running | pending | [006](006-value-normalisation.md) |
 | 007 | Normalised values + random-cutoff split | to run | pending | [007](007-norm-random-cutoff.md) |
 | 008 | Lineage, model registry, promotion gate, serving | done | n/a | [008](008-mlops-lineage-registry.md) |
+
+## Next steps
+
+1. Raise `preprocess.eval_max_users` to 10,000 for a trustworthy table.
+2. Add a validation loss (held-out training users) to tell under-fitting from over-fitting.
+3. Train about one full epoch with `model.max_length=512` (overnight on the M4 Pro).
+4. Try a larger `model.category_dim` (for example 256).
+5. Then the SFT and prompted-LLM baselines and the ranking evaluation.
+
+## Running a new experiment
+
+Every experiment is one config, one lab book page and one results folder. Two rules keep it
+sustainable:
+
+* **A data version never changes meaning.** `data/processed/<name>/<version>/` is built once.
+  If a change touches `data.*` or how training targets / labels / text are built, give it a
+  new `data.version`; preprocessing refuses to overwrite a version built with other settings
+  (`force=true` overrides, on purpose only). Model-only changes (steps, lr, batch) reuse the
+  parent's data.
+* **Every number is traceable.** Train, evaluate and gate record the git commit, so commit
+  before a long run (a dirty tree is flagged in the lineage).
+
+```bash
+# 1. scaffold: config inheriting from the parent + lab book page + index row
+da-new fashion-len512 --from configs/fashion_5core_norm.yaml \
+       --data-version v2-len512 --question "does a shorter context hurt?"   # omit
+                                                       # --data-version for model-only changes
+# 2. edit configs/fashion-len512.yaml (e.g. model.max_length: 512), fill in the hypothesis
+git add -A && git commit -m "experiment: fashion-len512"
+# 3. run (preprocess only for a new data version)
+make preprocess CONFIG=configs/fashion-len512.yaml
+da-train configs/fashion-len512.yaml               # registers a new registry version
+da-evaluate configs/fashion-len512.yaml checkpoint=checkpoints/fashion-len512/final
+da-gate configs/fashion-len512.yaml                # champion or challenger
+# 4. record
+da-archive configs/fashion-len512.yaml             # -> results/<date>_fashion-len512/
+#    write Result / Learnings in the lab book page, update its index row, commit
+# 5. optional: publish the champion
+da-publish configs/fashion-len512.yaml hub.repo_id=<hf-user>/deepaffinity-fashion
+```

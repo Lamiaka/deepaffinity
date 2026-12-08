@@ -6,7 +6,7 @@ Reviews stand in for purchases (review time ~ purchase time). There are no searc
   e.g. {"Size:": " Large", "Color:": " Black"}; brand and category come from metadata.
 * Amazon Reviews 2023 (Hou et al.): item `details` hold Brand, Color, Size, Style, Theme...;
   `store` is a brand fallback.
-Download the category files yourself (see README) and point the config at them.
+Download the category files yourself (see data/README.md) and point the config at them.
 """
 
 from __future__ import annotations
