@@ -122,14 +122,13 @@ def _copy(src: Path, dst: Path) -> bool:
 
 def _mlflow_exports(cfg, run_id: str | None, out: Path) -> str | None:
     """params.csv + train_metrics.csv from the training run; returns the run id used."""
-    if cfg.tracking.get("backend", "mlflow") != "mlflow":
-        return None
     try:
         from mlflow import MlflowClient
 
-        from .tracking import resolve_tracking_uri
+        from .tracking import setup_mlflow
 
-        c = MlflowClient(resolve_tracking_uri(cfg.tracking.get("tracking_uri")))
+        setup_mlflow(cfg)
+        c = MlflowClient()
         if not run_id:  # bundles from before lineage: find the latest run with this name
             exp = c.get_experiment_by_name(cfg.tracking.experiment)
             runs = c.search_runs(

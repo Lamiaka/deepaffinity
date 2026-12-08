@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def _cfg(tmp, *extra):
     return load_config(
         ROOT / "configs/smoke.yaml",
-        [f"data.root={tmp}/data", "tracking.backend=none", "force=false", *extra],
+        [f"data.root={tmp}/data", "force=false", *extra],
     )
 
 

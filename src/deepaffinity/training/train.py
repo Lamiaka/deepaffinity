@@ -11,6 +11,7 @@ import sys
 from functools import partial
 from pathlib import Path
 
+import mlflow
 import numpy as np
 import torch
 from omegaconf import OmegaConf
@@ -27,7 +28,7 @@ from ..lineage import build_lineage, config_yaml, summary_tags
 from ..modeling import build_model, save_bundle
 from ..preprocess.layout import Layout
 from ..preprocess.manifest import read_manifest
-from ..tracking import flatten, make_tracker
+from ..tracking import flatten, setup_mlflow, str_tags
 from .dataset import ShardDataset, collate
 
 
@@ -89,82 +90,87 @@ def train(cfg) -> Path:
     accum = cfg.train.grad_accum
     use_bf16 = cfg.train.get("bf16", False) and device.type in ("cuda", "mps")
 
-    tracker = make_tracker(cfg.tracking)
-    tracker.log_params(flatten(OmegaConf.to_container(cfg, resolve=True)))
-    tracker.log_params(
-        {
-            "data.train_manifest_created": manifest["created"],
-            "data.n_train_users": len(ds),
-            "device": device.type,
-        }
-    )
-    # lineage: code + resolved config + data hashes, on the run and inside every bundle
-    lineage = build_lineage(cfg, layout, "train", ["common", "train"], mlflow_run_id=tracker.run_id)
-    cfg_text = config_yaml(cfg)
-    tracker.set_tags(
-        {
-            **summary_tags(lineage),
-            "data.name": cfg.data.name,
-            "data.version": cfg.data.version,
-            "data.normalizer": cfg.data.get("normalizer", "v1"),
-            "data.split_mode": cfg.data.get("split", {}).get("mode", "temporal"),
-            "stage": "train",
-        }
-    )
-    tracker.log_dict(lineage, "lineage/lineage.json")
-    tracker.log_text(cfg_text, "lineage/config.yaml")
-    for stage in ("common", "train"):
-        tracker.log_artifact(str(layout.root / stage / "manifest.json"), f"lineage/{stage}")
-    out_dir = Path(cfg.train.output_dir)
-
-    def save(path: Path, step_: int) -> None:
-        save_bundle(
-            path,
-            model,
-            tok,
-            labels,
-            fmt,
-            lineage={**lineage, "step": step_},
-            config_text=cfg_text,
+    setup_mlflow(cfg)
+    with mlflow.start_run(run_name=cfg.run_name) as run:
+        mlflow.log_params(flatten(OmegaConf.to_container(cfg, resolve=True)))
+        mlflow.log_params(
+            {
+                "data.train_manifest_created": manifest["created"],
+                "data.n_train_users": len(ds),
+                "device": device.type,
+            }
         )
+        # lineage: code + resolved config + data hashes, on the run and inside every bundle
+        lineage = build_lineage(
+            cfg, layout, "train", ["common", "train"], mlflow_run_id=run.info.run_id
+        )
+        cfg_text = config_yaml(cfg)
+        mlflow.set_tags(
+            str_tags(
+                {
+                    **summary_tags(lineage),
+                    "data.name": cfg.data.name,
+                    "data.version": cfg.data.version,
+                    "data.normalizer": cfg.data.get("normalizer", "v1"),
+                    "data.split_mode": cfg.data.get("split", {}).get("mode", "temporal"),
+                    "stage": "train",
+                }
+            )
+        )
+        mlflow.log_dict(lineage, "lineage/lineage.json")
+        mlflow.log_text(cfg_text, "lineage/config.yaml")
+        for stage in ("common", "train"):
+            mlflow.log_artifact(str(layout.root / stage / "manifest.json"), f"lineage/{stage}")
+        out_dir = Path(cfg.train.output_dir)
 
-    step, it = 0, iter(dl)
-    model.train()
-    pbar = tqdm(total=total, desc="train", disable=not cfg.train.get("progress", True))
-    while step < total:
-        opt.zero_grad(set_to_none=True)
-        running = 0.0
-        for _ in range(accum):
+        def save(path: Path, step_: int) -> None:
+            save_bundle(
+                path,
+                model,
+                tok,
+                labels,
+                fmt,
+                lineage={**lineage, "step": step_},
+                config_text=cfg_text,
+            )
+
+        step, it = 0, iter(dl)
+        model.train()
+        pbar = tqdm(total=total, desc="train", disable=not cfg.train.get("progress", True))
+        while step < total:
+            opt.zero_grad(set_to_none=True)
+            running = 0.0
+            for _ in range(accum):
+                try:
+                    batch = next(it)
+                except StopIteration:
+                    it = iter(dl)
+                    batch = next(it)
+                batch = {k: v.to(device) for k, v in batch.items()}
+                with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_bf16):
+                    loss = model(**batch)["loss"] / accum
+                loss.backward()
+                running += loss.item()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.train.max_grad_norm)
+            opt.step()
+            sched.step()
+            step += 1
+            pbar.update(1)
+            if step % cfg.train.log_every == 0:
+                mlflow.log_metrics(
+                    {"train/loss": running, "train/lr": sched.get_last_lr()[0]}, step=step
+                )
+            if cfg.train.save_every and step % cfg.train.save_every == 0:
+                save(out_dir / f"step-{step}", step)
+        pbar.close()
+        final = out_dir / "final"
+        save(final, step)
+        if registry.enabled(cfg):
             try:
-                batch = next(it)
-            except StopIteration:
-                it = iter(dl)
-                batch = next(it)
-            batch = {k: v.to(device) for k, v in batch.items()}
-            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_bf16):
-                loss = model(**batch)["loss"] / accum
-            loss.backward()
-            running += loss.item()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.train.max_grad_norm)
-        opt.step()
-        sched.step()
-        step += 1
-        pbar.update(1)
-        if step % cfg.train.log_every == 0:
-            tracker.log_metrics({"train/loss": running, "train/lr": sched.get_last_lr()[0]}, step)
-        if cfg.train.save_every and step % cfg.train.save_every == 0:
-            save(out_dir / f"step-{step}", step)
-    pbar.close()
-    final = out_dir / "final"
-    save(final, step)
-    if registry.enabled(cfg):
-        try:
-            info = registry.register_bundle(cfg, tracker, final)
-            tracker.set_tags({"registry.name": info["name"], "registry.version": info["version"]})
-            print(f"registered {info['name']} version {info['version']}")
-        except Exception as e:  # never lose a finished training run to a registry hiccup
-            print(f"WARNING: model registration failed ({e!r}); the bundle is saved at {final}")
-    tracker.close()
+                info = registry.register_bundle(cfg, final)
+                print(f"registered {info['name']} version {info['version']}")
+            except Exception as e:  # never lose a finished training run to a registry hiccup
+                print(f"WARNING: model registration failed ({e!r}); the bundle is at {final}")
     return final
 
 

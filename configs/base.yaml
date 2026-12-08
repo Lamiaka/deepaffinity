@@ -74,13 +74,12 @@ embed:                      # da-embed: one Affinity Embedding per user, from co
   output_dir: outputs/embed/${run_name}
 
 tracking:
-  backend: mlflow
   experiment: deepaffinity
   run_name: ${run_name}
   tracking_uri: sqlite:///mlflow.db   # metadata in mlflow.db, run artefacts in ./mlruns/
-                            # MLFLOW_TRACKING_URI env var wins (DagsHub: see README "Tracking")
+                            # MLFLOW_TRACKING_URI env var wins (MLflow convention)
 
-registry:                   # MLflow Model Registry (needs backend: mlflow)
+registry:                   # MLflow Model Registry
   enabled: true             # da-train registers checkpoints/<run>/final as a new version
   name: null                # null = deepaffinity-${data.name}
 

@@ -13,6 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+import mlflow
 import pandas as pd
 from tqdm import tqdm
 
@@ -33,7 +34,7 @@ from ..preprocess.manifest import read_manifest
 from ..preprocess.split import SplitSpec
 from ..preprocess.targets import TargetPolicy
 from ..registry import rel_path
-from ..tracking import make_tracker
+from ..tracking import setup_mlflow, str_tags
 from .heuristics import MCV, MRV, PMCV
 from .metrics import report
 
@@ -154,11 +155,11 @@ def checkpoint_identity(checkpoint: str) -> dict:
     }
 
 
-def log_results(tracker, results: dict, out: Path) -> None:
+def log_results(results: dict, out: Path) -> None:
     for policy, per_model in results.items():
         for model, metrics in per_model.items():
-            tracker.log_metrics({f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()})
-    tracker.log_artifact(str(out / "results.json"))
+            mlflow.log_metrics({f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()})
+    mlflow.log_artifact(str(out / "results.json"))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -168,33 +169,32 @@ def main(argv: list[str] | None = None) -> None:
     results = evaluate(cfg, checkpoint)
     out = Path(cfg.eval.output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    tracker = make_tracker(cfg.tracking)
-    lineage = eval_lineage(cfg, checkpoint, tracker.run_id)
-    (out / "results.json").write_text(json.dumps(results, indent=1))
-    (out / "lineage.json").write_text(json.dumps(lineage, indent=1, default=str))
-    tracker.log_params({"eval.checkpoint": checkpoint or "none"})
-    ck = lineage.get("checkpoint") or {}
-    tracker.set_tags(
-        {
-            **summary_tags(lineage),
-            "stage": "eval",
-            "checkpoint.train_run_id": ck.get("train_run_id"),
-            "checkpoint.train_git_sha": ck.get("train_git_sha"),
-            **(
-                {"checkpoint.registry": f"{ck['registry']['name']}/{ck['registry']['version']}"}
-                if ck.get("registry")
-                else {}
-            ),
-        }
-    )
-    tracker.log_dict(lineage, "lineage/lineage.json")
-    tracker.log_text(config_yaml(cfg), "lineage/config.yaml")
-    log_results(tracker, results, out)
+    setup_mlflow(cfg)
+    with mlflow.start_run(run_name=cfg.run_name) as run:
+        lineage = eval_lineage(cfg, checkpoint, run.info.run_id)
+        (out / "results.json").write_text(json.dumps(results, indent=1))
+        (out / "lineage.json").write_text(json.dumps(lineage, indent=1, default=str))
+        mlflow.log_params({"eval.checkpoint": checkpoint or "none"})
+        ck = lineage.get("checkpoint") or {}
+        reg = ck.get("registry")
+        mlflow.set_tags(
+            str_tags(
+                {
+                    **summary_tags(lineage),
+                    "stage": "eval",
+                    "checkpoint.train_run_id": ck.get("train_run_id"),
+                    "checkpoint.train_git_sha": ck.get("train_git_sha"),
+                    "checkpoint.registry": f"{reg['name']}/{reg['version']}" if reg else None,
+                }
+            )
+        )
+        mlflow.log_dict(lineage, "lineage/lineage.json")
+        mlflow.log_text(config_yaml(cfg), "lineage/config.yaml")
+        log_results(results, out)
     for policy, per_model in results.items():
         for model, metrics in per_model.items():
             print(f"{policy:>16} {model:>20} mean F1 {metrics['mean/f1']:.4f}")
     print(f"eval set id {lineage.get('eval_set_id')}  ->  {out / 'results.json'}")
-    tracker.close()
 
 
 if __name__ == "__main__":

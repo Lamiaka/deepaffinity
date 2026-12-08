@@ -24,8 +24,8 @@ dependencies = [
 track = []                    # kept so old commands still work; mlflow is now a core dependency
 hub = ["huggingface_hub>=0.25", "safetensors>=0.4"]
 dashboard = ["streamlit>=1.40"]
-serve = ["fastapi>=0.115", "uvicorn>=0.30"]
-dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8", "fastapi>=0.115", "httpx>=0.27"]
+serve = []                    # kept so old commands still work; serving is `mlflow models serve`
+dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8"]
 
 [project.scripts]
 da-preprocess-common = "deepaffinity.preprocess.common:main"
@@ -36,7 +36,7 @@ da-evaluate = "deepaffinity.evaluation.evaluate:main"
 da-embed = "deepaffinity.inference.embed:main"
 da-gate = "deepaffinity.evaluation.gate:main"
 da-publish = "deepaffinity.hub:main"
-da-serve = "deepaffinity.serving.app:main"
+da-export-model = "deepaffinity.serving.pyfunc:main"
 da-new = "deepaffinity.experiment:new"
 da-archive = "deepaffinity.experiment:archive_main"
 

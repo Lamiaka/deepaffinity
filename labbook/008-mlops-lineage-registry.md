@@ -15,14 +15,17 @@
   `lineage.json` / `config.yaml` in every bundle, logged to the run, copied to registry tags.
 - `eval_set_id`: hash of eval users + each policy's examples; results are comparable only if
   they share it.
-- `registry.py` + `da-train`: each run registers `deepaffinity-<data.name>` version N (bundle
-  metadata uploaded; weights stay local / on the Hub, location recorded in tags).
+- `registry.py` + `da-train`: each run logs the bundle as a standard MLflow pyfunc model
+  (`serving/pyfunc.py`, weights + code included) and registers it as `deepaffinity-<data.name>`
+  version N. (First version uploaded only bundle metadata; changed the same day, see below.)
 - `da-gate`: candidate vs `champion` on the same eval set; promote if mean F1 on `h24h_w7d`
   improves by >= 0.005, else alias `challenger`. Report in `outputs/gate/<run>/`.
 - `da-publish`: Hub upload with a generated model card (results + lineage table); the Hub commit
   is written back to the registry version (`hf_repo`, `hf_revision`).
-- `da-serve` (FastAPI: `/health`, `/predict`, `/embed`) + `Dockerfile`; CI builds and smoke-tests
-  the image, a `v*` tag pushes it to ghcr.io.
+- Serving: `mlflow models serve -m models:/deepaffinity-<data>@champion` (`/invocations`,
+  `output: "embedding"` for embeddings); `Dockerfile` = generic CPU image around it; CI builds and
+  smoke-tests the image, a `v*` tag pushes it to ghcr.io. (First version was a custom FastAPI
+  `da-serve`, removed the same day.)
 - Tracking stays local (`mlflow.db`): DagsHub registration was closed on 2026-12-08. A hosted
   server can be added later via `MLFLOW_TRACKING_URI` without code changes.
 - Workflow helpers: `da-new` (config + lab book page), `da-archive` (results/ snapshot), and a
@@ -39,8 +42,11 @@ da-publish configs/fashion_5core_norm.yaml hub.repo_id=<hf-user>/deepaffinity-fa
 
 ## Learnings
 
-- Uploading only bundle metadata keeps the tracking server small (~MBs per version instead of
-  ~500 MB); the registry still knows where the full weights are.
+- 2026-12-08 review: use MLflow as ML engineers do instead of re-implementing it. The tracker
+  wrapper, the `tracking.backend` switch, the FastAPI server and the "weights live elsewhere"
+  registry tags were replaced by plain `mlflow` calls, a pyfunc model and `mlflow models serve`.
+  Cost: each registered version stores its own copy of the weights (~540 MB in `mlruns/`); gain:
+  `models:/…@champion` loads and serves anywhere with no project-specific code.
 - Re-scoring the champion on the candidate's eval set avoids comparing numbers from different
   eval sets (the 004 vs 006 problem: v1 vs v2 values).
 

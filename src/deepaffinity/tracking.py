@@ -1,110 +1,33 @@
-"""Swappable experiment tracking. MLflow by default; `none` for tests and CI.
+"""MLflow setup. Everything else calls the `mlflow` API directly.
 
-The tracking server comes from `tracking.tracking_uri` unless the MLFLOW_TRACKING_URI
-environment variable is set, which wins. That keeps credentials and remote URLs (DagsHub)
-out of the repo: export MLFLOW_TRACKING_URI, MLFLOW_TRACKING_USERNAME and
-MLFLOW_TRACKING_PASSWORD and every command logs there instead of the local mlflow.db.
+Where runs go: the MLFLOW_TRACKING_URI environment variable if set (MLflow's own convention),
+otherwise `tracking.tracking_uri` from the config (default sqlite:///mlflow.db in the repo).
+Tests and CI point it at a throwaway sqlite file.
 """
 
 from __future__ import annotations
 
-import json
 import os
-from typing import Any, Protocol
+from typing import Any
+
+import mlflow
 
 
-class Tracker(Protocol):
-    def log_params(self, params: dict[str, Any]) -> None: ...
-    def log_metrics(self, metrics: dict[str, float], step: int | None = None) -> None: ...
-    def log_artifact(self, path: str, artifact_path: str | None = None) -> None: ...
-    def set_tags(self, tags: dict[str, Any]) -> None: ...
-    def log_dict(self, d: dict, name: str) -> None: ...
-    def log_text(self, text: str, name: str) -> None: ...
-    def close(self) -> None: ...
-
-    @property
-    def run_id(self) -> str | None: ...
+def setup_mlflow(cfg) -> None:
+    """Select the tracking store and the experiment named in cfg.tracking."""
+    uri = os.environ.get("MLFLOW_TRACKING_URI") or cfg.tracking.get("tracking_uri")
+    if uri:
+        mlflow.set_tracking_uri(uri)
+    mlflow.set_experiment(cfg.tracking.experiment)
 
 
-class NullTracker:
-    def log_params(self, params):
-        pass
-
-    def log_metrics(self, metrics, step=None):
-        pass
-
-    def log_artifact(self, path, artifact_path=None):
-        pass
-
-    def set_tags(self, tags):
-        pass
-
-    def log_dict(self, d, name):
-        pass
-
-    def log_text(self, text, name):
-        pass
-
-    def close(self):
-        pass
-
-    run_id = None
-    tracking_uri = None
-
-
-class MLflowTracker:
-    def __init__(self, experiment: str, run_name: str | None, tracking_uri: str | None) -> None:
-        import mlflow
-
-        self.mlflow = mlflow
-        self.tracking_uri = resolve_tracking_uri(tracking_uri)
-        if self.tracking_uri:
-            mlflow.set_tracking_uri(self.tracking_uri)
-        mlflow.set_experiment(experiment)
-        self._run = mlflow.start_run(run_name=run_name)  # callers tag it with lineage
-
-    @property
-    def run_id(self) -> str:
-        return self._run.info.run_id
-
-    def log_params(self, params):
-        self.mlflow.log_params(params)
-
-    def log_metrics(self, metrics, step=None):
-        self.mlflow.log_metrics(metrics, step=step)
-
-    def log_artifact(self, path, artifact_path=None):
-        self.mlflow.log_artifact(path, artifact_path)
-
-    def set_tags(self, tags):
-        # MLflow tag values are strings of at most 8000 characters
-        self.mlflow.set_tags({k: str(v)[:8000] for k, v in tags.items() if v is not None})
-
-    def log_dict(self, d, name):
-        self.mlflow.log_text(json.dumps(d, indent=1, default=str), name)
-
-    def log_text(self, text, name):
-        self.mlflow.log_text(text, name)
-
-    def close(self):
-        self.mlflow.end_run()
-
-
-def resolve_tracking_uri(configured: str | None) -> str | None:
-    """MLFLOW_TRACKING_URI (e.g. https://dagshub.com/<user>/<repo>.mlflow) beats the config."""
-    return os.environ.get("MLFLOW_TRACKING_URI") or configured
-
-
-def make_tracker(cfg) -> Tracker:
-    backend = cfg.get("backend", "mlflow")
-    if backend == "none":
-        return NullTracker()
-    if backend == "mlflow":
-        return MLflowTracker(cfg.experiment, cfg.get("run_name"), cfg.get("tracking_uri"))
-    raise ValueError(f"unknown tracking backend: {backend}")
+def str_tags(tags: dict[str, Any]) -> dict[str, str]:
+    """Drop empty values (MLflow would store the string "None")."""
+    return {k: str(v) for k, v in tags.items() if v is not None}
 
 
 def flatten(d: dict, prefix: str = "") -> dict[str, Any]:
+    """Nested config -> {"train.lr": ..., ...} for mlflow.log_params."""
     out = {}
     for k, v in d.items():
         key = f"{prefix}{k}"

@@ -15,8 +15,6 @@ from deepaffinity.preprocess import train as prep_train
 from deepaffinity.preprocess.layout import Layout
 from deepaffinity.training.train import train
 
-pytest.importorskip("sqlalchemy", reason="registry tests need full mlflow (the track extra)")
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -25,7 +23,8 @@ def env(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("mlops")
     old = os.getcwd()
     os.chdir(tmp)  # mlflow writes ./mlruns; bundle paths are recorded relative to cwd
-    os.environ.pop("MLFLOW_TRACKING_URI", None)
+    sandbox = os.environ.get("MLFLOW_TRACKING_URI")
+    os.environ["MLFLOW_TRACKING_URI"] = f"sqlite:///{tmp}/mlflow.db"  # own registry: versions 1, 2
 
     def cfg_for(run: str, *extra: str):
         return load_config(
@@ -35,8 +34,6 @@ def env(tmp_path_factory):
                 f"run_name={run}",
                 f"train.output_dir=ckpt/{run}",
                 f"eval.output_dir=eval/{run}",
-                "tracking.backend=mlflow",
-                f"tracking.tracking_uri=sqlite:///{tmp}/mlflow.db",
                 "registry.enabled=true",
                 f"gate.output_dir=gate/{run}",
                 *extra,
@@ -50,6 +47,7 @@ def env(tmp_path_factory):
     bundle_b = train(cfg_for("b", "seed=1", "train.max_steps=30"))
     yield cfg_for, Path(bundle_a), Path(bundle_b)
     os.chdir(old)
+    os.environ["MLFLOW_TRACKING_URI"] = sandbox
 
 
 def test_bundle_lineage_matches_data(env):
@@ -72,7 +70,11 @@ def test_registry_version_points_back_to_run_and_data(env):
     mv = registry.client(cfg).get_model_version("deepaffinity-synthetic", "1")
     lin = read_bundle_lineage(a)
     assert mv.run_id == lin["mlflow_run_id"]
-    assert mv.tags == {"local_path": "ckpt/a/final"}  # lineage is on the run, not copied
+    assert mv.tags == {}  # lineage is on the run, not copied; gate/hub add their own tags
+    assert (
+        Path(registry.bundle_for_version(mv), "heads.pt").read_bytes()
+        == (a / "heads.pt").read_bytes()
+    )  # the version carries the full bundle
     run = registry.client(cfg).get_run(mv.run_id)
     assert run.data.tags["registry.version"] == "1"
     assert run.data.tags["stage"] == "train"
@@ -123,16 +125,14 @@ def test_model_card_has_lineage(env):
     assert lin["config_hash"] in card and "deepaffinity-synthetic v1" in card
 
 
-def test_server_predict_embed_health(env):
+def test_registered_model_serves_like_the_predictor(env):
+    """models:/<name>/1 through plain MLflow == Predictor on the checkpoint (train/serve)."""
+    import mlflow
+
+    from deepaffinity.inference import Predictor
+
     _, a, _ = env
-    from fastapi.testclient import TestClient
-
-    from deepaffinity.serving import app as srv
-
-    srv.load(str(a))
-    client = TestClient(srv.app)
-    h = client.get("/health").json()
-    assert h["status"] == "ok" and h["registry"]["version"] == "1"
+    model = mlflow.pyfunc.load_model("models:/deepaffinity-synthetic/1")
     history = [
         {
             "ts": 1600000000,
@@ -142,14 +142,15 @@ def test_server_predict_embed_health(env):
         },
         {"ts": 1600100000, "text": "t-shirt", "category": "tops", "aspects": {"size": "m"}},
     ]
-    r = client.post("/predict", json={"history": history, "category": "shoes", "top_k": 3})
-    assert r.status_code == 200, r.text
-    preds = r.json()["predictions"]
-    assert set(preds) == {"brand", "size", "color"}
-    assert len(preds["size"]["top_k"]) == 3 and preds["size"]["value"] != "<unk>"
-    e = client.post("/embed", json={"history": history}).json()
-    assert e["dim"] == len(e["embedding"]) == 64
-    assert client.post("/predict", json={"history": [], "category": "x"}).status_code == 422
+    out = model.predict([{"history": history, "category": "shoes", "top_k": 3}])[0]
+    assert set(out["predictions"]) == {"brand", "size", "color"}
+    assert len(out["predictions"]["size"]) == 3
+    assert out["predictions"]["size"][0]["value"] != "<unk>"
+    ref = Predictor.from_bundle(str(a)).predict_proba(history, "shoes", None, 3, False)
+    assert [v for v, _ in ref["size"]] == [p["value"] for p in out["predictions"]["size"]]
+
+    emb = model.predict([{"history": history, "output": "embedding"}])[0]["embedding"]
+    assert len(emb) == 64
 
 
 def test_gate_reuses_evaluate_results_for_the_same_model_and_eval_set(env, monkeypatch):
@@ -184,8 +185,6 @@ def _overrides(cfg):
         "run_name",
         "train.output_dir",
         "eval.output_dir",
-        "tracking.backend",
-        "tracking.tracking_uri",
         "registry.enabled",
         "gate.output_dir",
     ]

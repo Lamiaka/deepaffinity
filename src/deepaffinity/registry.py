@@ -1,14 +1,12 @@
 """MLflow Model Registry: one registered model per dataset, one version per training run.
 
-    deepaffinity-<data.name>   version N  <- training run, tags = lineage summary
+    deepaffinity-<data.name>   version N  <- training run (code / config / data lineage in its tags)
                                alias "champion"   the model that serves / gets published
                                alias "challenger" the latest candidate that lost the gate
 
-What is logged with the run is the bundle *metadata* (bundle.json, labels.json, lineage.json,
-config.yaml, heads.pt): small, and enough to audit a version. The backbone weights (~500 MB)
-stay in checkpoints/ and on the Hugging Face Hub, so a version records where they live, in tags:
-    local_path   repo-relative checkpoint folder on the machine that trained it
-    hf_repo      Hub repo id, and hf_revision the commit, once published (da-publish)
+Each version is a full MLflow pyfunc model (serving/pyfunc.py: bundle + weights + code), so
+`models:/deepaffinity-<data.name>@champion` loads and serves with plain MLflow. Version tags only
+add what the run cannot know: gate.* (da-gate) and hf_repo / hf_revision (da-publish).
 """
 
 from __future__ import annotations
@@ -17,27 +15,25 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .lineage import read_bundle_lineage
-from .tracking import resolve_tracking_uri
+import mlflow
+from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 
-META_FILES = ["bundle.json", "labels.json", "lineage.json", "config.yaml", "heads.pt"]
+from .lineage import read_bundle_lineage
+from .tracking import setup_mlflow
 
 
 def enabled(cfg) -> bool:
-    return cfg.tracking.get("backend", "mlflow") == "mlflow" and cfg.get("registry", {}).get(
-        "enabled", False
-    )
+    return bool(cfg.get("registry", {}).get("enabled", False))
 
 
 def registry_name(cfg) -> str:
     return cfg.get("registry", {}).get("name") or f"deepaffinity-{cfg.data.name}"
 
 
-def client(cfg):
-    from mlflow import MlflowClient
-
-    uri = resolve_tracking_uri(cfg.tracking.get("tracking_uri"))
-    return MlflowClient(tracking_uri=uri, registry_uri=uri)
+def client(cfg) -> MlflowClient:
+    setup_mlflow(cfg)
+    return MlflowClient()
 
 
 def rel_path(path: str | Path) -> str:
@@ -49,41 +45,22 @@ def rel_path(path: str | Path) -> str:
         return str(path)
 
 
-def register_bundle(cfg, tracker, bundle: str | Path, extra_tags: dict | None = None):
-    """Log the bundle's metadata to the current run and create a registry version from it.
+def register_bundle(cfg, bundle: str | Path) -> dict:
+    """Inside the active training run: log the bundle as an MLflow model and register it as a
+    new version. Returns {"name", "version"}, also written into the bundle's lineage.json."""
+    from .serving.pyfunc import log_model
 
-    Returns {"name", "version"} and writes the same into the bundle's lineage.json."""
     bundle = Path(bundle)
-    for name in META_FILES:
-        if (bundle / name).exists():
-            tracker.log_artifact(str(bundle / name), "model")
-
-    c = client(cfg)
-    name = registry_name(cfg)
-    from mlflow.exceptions import MlflowException
-
-    try:
-        c.get_registered_model(name)
-    except MlflowException:
-        c.create_registered_model(
-            name, description=f"DeepAffinity trained on {cfg.data.name}; see lineage tags"
-        )
+    mi = log_model(bundle, registered_model_name=registry_name(cfg))
+    info = {"name": registry_name(cfg), "version": str(mi.registered_model_version)}
+    mlflow.set_tags({"registry.name": info["name"], "registry.version": info["version"]})
     lineage = read_bundle_lineage(bundle)
-    # code / config / data lineage lives on the linked run (run_id); the version only adds
-    # what the run cannot know: where the weights are, and later the gate decision + Hub copy
-    tags = {"local_path": rel_path(bundle), **(extra_tags or {})}
-    mv = c.create_model_version(
-        name, source=f"runs:/{tracker.run_id}/model", run_id=tracker.run_id, tags=tags
-    )
-    info = {"name": name, "version": str(mv.version)}
     lineage["registry"] = info
     (bundle / "lineage.json").write_text(json.dumps(lineage, indent=1, default=str))
     return info
 
 
 def version_by_alias(cfg, alias: str):
-    from mlflow.exceptions import MlflowException
-
     try:
         return client(cfg).get_model_version_by_alias(registry_name(cfg), alias)
     except MlflowException:
@@ -95,19 +72,16 @@ def set_alias(cfg, info: dict[str, Any], alias: str) -> None:
     client(cfg).set_registered_model_alias(info["name"], alias, info["version"])
 
 
-def bundle_for_version(cfg, mv) -> str:
-    """Where to load a registry version's full weights from: local checkpoint or the Hub."""
-    tags = mv.tags or {}
-    local = tags.get("local_path")
-    if local and Path(local).exists():
-        return local
-    if tags.get("hf_repo"):
-        rev = tags.get("hf_revision")
-        return f"{tags['hf_repo']}@{rev}" if rev else tags["hf_repo"]
-    raise FileNotFoundError(
-        f"{mv.name} v{mv.version}: weights not found locally ({local}) and not published; "
-        "pass champion=<bundle path> or publish it with da-publish"
-    )
+def bundle_for_version(mv) -> str:
+    """Local folder of a registry version's bundle (inside its MLflow model), for evaluation."""
+    uri = f"models:/{mv.name}/{mv.version}"
+    location = mlflow.get_logged_model(mv.source.split("/")[-1]).artifact_location
+    if location.startswith("file://") or "://" not in location:  # local store: no copy
+        root = Path(location.removeprefix("file://"))
+    else:
+        root = Path(mlflow.artifacts.download_artifacts(uri))
+    flavor = mlflow.models.Model.load(root).flavors["python_function"]
+    return str(root / flavor["artifacts"]["bundle"]["path"])
 
 
 def set_version_tags(cfg, info: dict[str, Any], tags: dict[str, Any]) -> None:

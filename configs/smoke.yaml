@@ -39,4 +39,6 @@ train:
 eval:
   output_dir: outputs/smoke/eval
 tracking:
-  backend: none
+  tracking_uri: sqlite:///outputs/smoke/mlflow.db
+registry:
+  enabled: false

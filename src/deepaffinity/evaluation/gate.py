@@ -23,12 +23,14 @@ import sys
 import time
 from pathlib import Path
 
+import mlflow
+
 from .. import registry
 from ..config import load_config
 from ..lineage import data_lineage, eval_set_id, file_sha256, read_bundle_lineage, summary_tags
 from ..modeling.bundle import resolve_bundle_path
 from ..preprocess.layout import Layout
-from ..tracking import make_tracker
+from ..tracking import setup_mlflow, str_tags
 from .evaluate import eval_lineage, evaluate
 
 
@@ -76,7 +78,7 @@ def gate(cfg, candidate: str, champion: str | None = None) -> dict:
     if champion is None and reg:
         champ_mv = registry.version_by_alias(cfg, "champion")
         if champ_mv is not None:
-            champion = registry.bundle_for_version(cfg, champ_mv)
+            champion = registry.bundle_for_version(champ_mv)
 
     cand_lin = read_bundle_lineage(resolve_bundle_path(candidate))
     cand_reg = cand_lin.get("registry")
@@ -121,32 +123,35 @@ def gate(cfg, candidate: str, champion: str | None = None) -> dict:
         },
     }
 
-    tracker = make_tracker(cfg.tracking)
-    if cand_eval_lin:  # already hashed by da-evaluate: reuse instead of re-hashing the data
-        lineage = {**cand_eval_lin, "stage": "gate", "mlflow_run_id": tracker.run_id}
-    else:
-        lineage = eval_lineage(cfg, candidate, tracker.run_id)
-    report["eval_set_id"] = lineage.get("eval_set_id")
-    report["lineage"] = lineage
+    setup_mlflow(cfg)
     out = Path(cfg.get("gate", {}).get("output_dir") or f"outputs/gate/{cfg.run_name}")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "gate_report.json").write_text(json.dumps(report, indent=1, default=str))
+    with mlflow.start_run(run_name=cfg.run_name) as run:
+        run_id = run.info.run_id
+        if cand_eval_lin:  # already hashed by da-evaluate: reuse instead of re-hashing the data
+            lineage = {**cand_eval_lin, "stage": "gate", "mlflow_run_id": run_id}
+        else:
+            lineage = eval_lineage(cfg, candidate, run_id)
+        report["eval_set_id"] = lineage.get("eval_set_id")
+        report["lineage"] = lineage
+        (out / "gate_report.json").write_text(json.dumps(report, indent=1, default=str))
 
-    tracker.set_tags(
-        {
-            **summary_tags(lineage),
-            "stage": "gate",
-            "gate.decision": decision,
-            "gate.reason": reason,
-            "checkpoint.train_run_id": cand_lin.get("mlflow_run_id"),
-        }
-    )
-    metrics = {"gate/candidate": c}
-    if ch is not None:
-        metrics |= {"gate/champion": ch, "gate/delta": c - ch}
-    tracker.log_metrics(metrics)
-    tracker.log_artifact(str(out / "gate_report.json"))
-    tracker.close()
+        mlflow.set_tags(
+            str_tags(
+                {
+                    **summary_tags(lineage),
+                    "stage": "gate",
+                    "gate.decision": decision,
+                    "gate.reason": reason,
+                    "checkpoint.train_run_id": cand_lin.get("mlflow_run_id"),
+                }
+            )
+        )
+        metrics = {"gate/candidate": c}
+        if ch is not None:
+            metrics |= {"gate/champion": ch, "gate/delta": c - ch}
+        mlflow.log_metrics(metrics)
+        mlflow.log_artifact(str(out / "gate_report.json"))
 
     if reg and cand_reg:
         alias = "champion" if decision == "promote" else "challenger"
