@@ -30,15 +30,17 @@ Batch embeddings for all users: `da-embed <config> checkpoint=<bundle>` reads
 ## Dashboard
 
 ```bash
-uv sync --extra dev --extra hub --extra dashboard --extra serve   # list every extra you use: uv sync removes the others
+uv sync --extra dev --extra hub --extra dashboard   # list every extra you use: uv sync removes the others
 uv run streamlit run app/dashboard.py
 ```
 
-Pages: **Training** (loss / lr curves and parameter diffs from `mlflow.db`), **Evaluation**
-(F1 per policy x model from `outputs/**/results.json` or MLflow eval runs), **Data** (stage
+Pages: **Training** (loss / lr curves and parameter diffs from MLflow), **Evaluation**
+(F1 per policy x model from `outputs/**/results.json` or MLflow eval runs), **Models** (registry
+versions with their champion / challenger aliases and gate / Hub tags), **Data** (stage
 manifests, eval-set sizes, label vocabularies) and **Users** (sample train or eval users, show
 their history with the cutoff and targets; pick a checkpoint in the sidebar to see top-k
 predictions next to the gold values). **Playground** runs a checkpoint on one sample (an eval user, a train user,
 or a history you type or edit in place) and shows the final answers, the abstaining answer, top-k
 probabilities per aspect, the affinity embedding after every event (with download), how the
-prediction changes event by event, and the exact text the model reads. Reads `mlflow.db` with sqlite, so mlflow-skinny is enough.
+prediction changes event by event, and the exact text the model reads. MLflow is read through its Python API (`MlflowClient`), so the dashboard works with
+the local `mlflow.db` or any tracking server (`MLFLOW_TRACKING_URI`).

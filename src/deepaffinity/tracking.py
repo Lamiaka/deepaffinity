@@ -13,10 +13,13 @@ from typing import Any
 import mlflow
 
 
+def tracking_uri(cfg) -> str | None:
+    return os.environ.get("MLFLOW_TRACKING_URI") or cfg.tracking.get("tracking_uri")
+
+
 def setup_mlflow(cfg) -> None:
     """Select the tracking store and the experiment named in cfg.tracking."""
-    uri = os.environ.get("MLFLOW_TRACKING_URI") or cfg.tracking.get("tracking_uri")
-    if uri:
+    if uri := tracking_uri(cfg):
         mlflow.set_tracking_uri(uri)
     mlflow.set_experiment(cfg.tracking.experiment)
 

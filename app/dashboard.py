@@ -2,8 +2,8 @@
 
     streamlit run app/dashboard.py            (from the repo root)
 
-Reads only what the pipeline already writes: mlflow.db (via sqlite, so the light
-mlflow-skinny install is enough), outputs/eval/*/results.json, the stage manifests and the
+Reads only what the pipeline already writes: MLflow runs and registry (through the mlflow API,
+so any tracking server works), outputs/eval/*/results.json, the stage manifests and the
 processed parquet files. A model checkpoint is optional and only used on the Users page.
 """
 
@@ -11,16 +11,18 @@ from __future__ import annotations
 
 import json
 import os
-import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)  # configs use repo-relative paths
 
+from deepaffinity import registry  # noqa: E402
 from deepaffinity.config import load_config  # noqa: E402
 from deepaffinity.features.schema import Event  # noqa: E402
 from deepaffinity.preprocess.layout import Layout  # noqa: E402
@@ -29,6 +31,7 @@ from deepaffinity.preprocess.targets import (  # noqa: E402
     TargetPolicy,
     training_targets,
 )
+from deepaffinity.tracking import tracking_uri  # noqa: E402
 
 st.set_page_config(page_title="DeepAffinity", layout="wide")
 
@@ -45,31 +48,58 @@ def read_json(path: Path) -> dict | None:
 
 
 @st.cache_data(ttl=30)
-def mlflow_runs(db: str) -> pd.DataFrame:
-    if not Path(db).exists():
-        return pd.DataFrame()
-    with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as con:
-        return pd.read_sql(
-            """SELECT r.run_uuid, r.name, r.status, r.start_time, r.end_time,
-                      e.name AS experiment
-               FROM runs r JOIN experiments e ON r.experiment_id = e.experiment_id
-               WHERE r.lifecycle_stage = 'active' ORDER BY r.start_time DESC""",
-            con,
-        )
+def mlflow_runs(uri: str) -> pd.DataFrame:
+    """All active runs, newest first: run_id, label, params.*, metrics.* (latest values).
+    Uses an explicit MlflowClient(uri), never the global tracking URI, so switching configs in
+    the sidebar cannot leak one store into another."""
+    c = MlflowClient(uri)
+    exps = [e.experiment_id for e in c.search_experiments()]
+    runs = c.search_runs(exps, order_by=["attributes.start_time DESC"]) if exps else []
+    rows = [
+        {
+            "run_id": r.info.run_id,
+            # no ":" in labels: they become chart column names
+            "label": f"{r.info.run_name} · {fmt_ts(r.info.start_time / 1000).replace(':', 'h')}",
+            **{f"params.{k}": v for k, v in r.data.params.items()},
+            **{f"metrics.{k}": v for k, v in r.data.metrics.items()},
+        }
+        for r in runs
+    ]
+    return pd.DataFrame(rows)
 
 
 @st.cache_data(ttl=30)
-def mlflow_metrics(db: str, run_ids: tuple[str, ...]) -> pd.DataFrame:
-    if not run_ids:
-        return pd.DataFrame(columns=["run_uuid", "key", "value", "step", "timestamp"])
-    marks = ",".join("?" * len(run_ids))
-    with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as con:
-        return pd.read_sql(
-            f"SELECT run_uuid, key, value, step, timestamp FROM metrics "
-            f"WHERE run_uuid IN ({marks})",
-            con,
-            params=run_ids,
-        )
+def metric_history(uri: str, run_ids: tuple[str, ...], keys: tuple[str, ...]) -> pd.DataFrame:
+    """Every logged step of `keys` for `run_ids`: columns run_id, key, step, value."""
+    c = MlflowClient(uri)
+    rows = [
+        {"run_id": r, "key": k, "step": m.step, "value": m.value}
+        for r in run_ids
+        for k in keys
+        for m in c.get_metric_history(r, k)
+    ]
+    return pd.DataFrame(rows, columns=["run_id", "key", "step", "value"])
+
+
+@st.cache_data(ttl=30)
+def model_versions(uri: str, name: str) -> pd.DataFrame:
+    """Registry versions of `name`, newest first, with aliases and gate / Hub tags."""
+    c = MlflowClient(uri)
+    try:  # search_model_versions does not fill in aliases; the registered model has them
+        aliases = c.get_registered_model(name).aliases  # {"champion": "3", ...}
+    except MlflowException:
+        return pd.DataFrame()
+    rows = [
+        {
+            "version": int(v.version),
+            "aliases": ", ".join(a for a, ver in aliases.items() if str(ver) == str(v.version)),
+            "created (UTC)": fmt_ts(v.creation_timestamp / 1000),
+            "run_id": v.run_id,
+            **v.tags,
+        }
+        for v in c.search_model_versions(f"name = '{name}'")
+    ]
+    return pd.DataFrame(rows).sort_values("version", ascending=False) if rows else pd.DataFrame()
 
 
 def eval_table(results: dict) -> pd.DataFrame:
@@ -87,13 +117,13 @@ def eval_table(results: dict) -> pd.DataFrame:
     return df[lead + f1 + rest]
 
 
-def eval_from_mlflow(metrics: pd.DataFrame) -> dict:
-    """eval/<policy>/<model>/<aspect>/<metric> (latest value) -> nested results dict."""
+def eval_from_mlflow(run: pd.Series) -> dict:
+    """metrics.eval/<policy>/<model>/<metric> columns of one run -> nested results dict."""
     out: dict = {}
-    ev = metrics[metrics.key.str.startswith("eval/")]
-    for key, g in ev.sort_values("timestamp").groupby("key"):
-        _, policy, model, metric = key.split("/", 3)
-        out.setdefault(policy, {}).setdefault(model, {})[metric] = g.value.iloc[-1]
+    for col, value in run.items():
+        if col.startswith("metrics.eval/") and pd.notna(value):
+            _, policy, model, metric = col.removeprefix("metrics.").split("/", 3)
+            out.setdefault(policy, {}).setdefault(model, {})[metric] = value
     return out
 
 
@@ -164,37 +194,32 @@ cfg = load_config(cfg_path)
 layout = Layout.from_cfg(cfg)
 aspects = list(cfg.data.aspects)
 st.sidebar.caption(f"Data: `{layout.root}`  \nRun name: `{cfg.run_name}`")
-page = st.sidebar.radio("Page", ["Training", "Evaluation", "Data", "Users", "Playground"])
+page = st.sidebar.radio("Page", ["Training", "Evaluation", "Models", "Data", "Users", "Playground"])
 
-db = str(cfg.tracking.get("tracking_uri") or "sqlite:///mlflow.db").removeprefix("sqlite:///")
+uri = tracking_uri(cfg) or "sqlite:///mlflow.db"
 
 # ----------------------------------------------------------------------------- training
 if page == "Training":
     st.header("Training")
-    runs = mlflow_runs(db)
+    runs = mlflow_runs(uri)
     if runs.empty:
-        st.info(f"No MLflow runs in `{db}` yet. Run `da-train {cfg_path}`.")
+        st.info(f"No MLflow runs in `{uri}` yet. Run `da-train {cfg_path}`.")
         st.stop()
-    # no ":" in labels: they become chart column names
-    runs["label"] = (
-        runs.name + " · " + runs.start_time.map(lambda t: fmt_ts(t / 1000).replace(":", "h"))
-    )
-    with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as con:
-        trained = set(
-            pd.read_sql(
-                "SELECT DISTINCT run_uuid FROM metrics WHERE key = 'train/loss'", con
-            ).run_uuid
-        )
-    runs = runs[runs.run_uuid.isin(trained)]
+    if "metrics.train/loss" in runs:
+        runs = runs[runs["metrics.train/loss"].notna()]
+    else:
+        runs = runs.iloc[:0]
     if runs.empty:
         st.info("No run has logged train/loss yet (it is logged every train.log_every steps).")
         st.stop()
     chosen = st.multiselect("Runs", runs.label.tolist(), default=runs.label.tolist()[:1])
-    ids = tuple(runs.set_index("label").loc[chosen, "run_uuid"]) if chosen else ()
-    m = mlflow_metrics(db, ids)
-    names = dict(zip(runs.run_uuid, runs.label, strict=True))
-    m["run"] = m.run_uuid.map(names)
-    keys = sorted(k for k in m.key.unique() if not k.startswith("eval/"))
+    sel = runs[runs.label.isin(chosen)]
+    metric_cols = [c for c in sel.columns if c.startswith("metrics.") and sel[c].notna().any()]
+    keys = sorted(
+        k for k in (c.removeprefix("metrics.") for c in metric_cols) if not k.startswith("eval/")
+    )
+    m = metric_history(uri, tuple(sel.run_id), tuple(keys))
+    m["run"] = m.run_id.map(dict(zip(sel.run_id, sel.label, strict=True)))
     if not keys:
         st.info("These runs have no step metrics yet (loss is logged every train.log_every steps).")
     for key in keys:
@@ -205,17 +230,10 @@ if page == "Training":
         st.caption("No validation loss logged yet: only train/loss and train/lr exist for now.")
 
     st.subheader("Run parameters")
-    if ids:
-        with sqlite3.connect(f"file:{db}?mode=ro", uri=True) as con:
-            params = pd.read_sql(
-                f"SELECT run_uuid, key, value FROM params WHERE run_uuid IN "
-                f"({','.join('?' * len(ids))})",
-                con,
-                params=ids,
-            )
-        params["run"] = params.run_uuid.map(names)
-        wide = params.pivot_table(index="key", columns="run", values="value", aggfunc="first")
-        only_diff = st.checkbox("Only parameters that differ", value=len(ids) > 1)
+    if not sel.empty:
+        params = [c for c in sel.columns if c.startswith("params.")]
+        wide = sel.set_index("label")[params].T.rename(index=lambda c: c.removeprefix("params."))
+        only_diff = st.checkbox("Only parameters that differ", value=len(sel) > 1)
         if only_diff and wide.shape[1] > 1:
             wide = wide[wide.nunique(axis=1, dropna=False) > 1]
         st.dataframe(wide, width="stretch")
@@ -224,9 +242,9 @@ if page == "Training":
 elif page == "Evaluation":
     st.header("Evaluation (micro-F1 per aspect; gold <unk> excluded from f1)")
     sources = {str(p.relative_to(ROOT)): p for p in sorted(ROOT.glob("outputs/**/results.json"))}
-    runs = mlflow_runs(db)
-    for r in runs.itertuples():
-        sources[f"MLflow: {r.name} ({fmt_ts(r.start_time / 1000)})"] = r.run_uuid
+    runs = mlflow_runs(uri)
+    for _, r in runs.iterrows():
+        sources[f"MLflow: {r.label}"] = r
     if not sources:
         st.info(f"No results yet. Run `da-evaluate {cfg_path} checkpoint=checkpoints/<run>/final`.")
         st.stop()
@@ -234,7 +252,7 @@ elif page == "Evaluation":
     if isinstance(sources[src], Path):
         results = json.loads(sources[src].read_text())
     else:
-        results = eval_from_mlflow(mlflow_metrics(db, (sources[src],)))
+        results = eval_from_mlflow(sources[src])
     df = eval_table(results)
     if df.empty:
         st.info("This run has no eval metrics (it is probably a training run).")
@@ -250,6 +268,21 @@ elif page == "Evaluation":
     st.bar_chart(df.pivot_table(index="policy", columns="model", values=metric))
     st.subheader("All metrics")
     st.dataframe(df, width="stretch", hide_index=True)
+
+# ----------------------------------------------------------------------------- models
+elif page == "Models":
+    name = registry.registry_name(cfg)
+    st.header(f"Model registry: {name}")
+    versions = model_versions(uri, name)
+    if versions.empty:
+        st.info(f"No registered versions yet. `da-train {cfg_path}` registers one.")
+        st.stop()
+    for alias in ("champion", "challenger"):
+        hit = versions[versions.aliases.str.contains(alias)]
+        if not hit.empty:
+            st.markdown(f"**{alias}**: version {hit.version.iloc[0]} (`models:/{name}@{alias}`)")
+    st.dataframe(versions, width="stretch", hide_index=True)
+    st.caption(f"Serve one: `mlflow models serve -m models:/{name}@champion --env-manager local`")
 
 # ----------------------------------------------------------------------------- data
 elif page == "Data":
