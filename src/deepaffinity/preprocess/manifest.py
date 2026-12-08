@@ -11,7 +11,7 @@ from typing import Any
 
 from omegaconf import OmegaConf
 
-from ..tracking import git_sha
+from ..gitinfo import git_sha
 
 
 def config_hash(section) -> str:

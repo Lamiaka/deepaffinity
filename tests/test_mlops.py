@@ -72,15 +72,16 @@ def test_registry_version_points_back_to_run_and_data(env):
     mv = registry.client(cfg).get_model_version("deepaffinity-synthetic", "1")
     lin = read_bundle_lineage(a)
     assert mv.run_id == lin["mlflow_run_id"]
-    assert mv.tags["local_path"] == "ckpt/a/final"
-    assert mv.tags["config_hash"] == lin["config_hash"]
-    assert (
-        mv.tags["data.train.shards.parquet.sha256"]
-        == (lin["data"]["train"]["files"]["shards.parquet"]["sha256"][:16])
-    )
+    assert mv.tags == {"local_path": "ckpt/a/final"}  # lineage is on the run, not copied
     run = registry.client(cfg).get_run(mv.run_id)
     assert run.data.tags["registry.version"] == "1"
     assert run.data.tags["stage"] == "train"
+    assert run.data.tags["config_hash"] == lin["config_hash"]
+    assert run.data.tags["git_sha"] == lin["git"]["sha"]
+    assert (
+        run.data.tags["data.train.shards.parquet.sha256"]
+        == lin["data"]["train"]["files"]["shards.parquet"]["sha256"][:16]
+    )
 
 
 def test_gate_promotes_then_rejects(env):

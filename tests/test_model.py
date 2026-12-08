@@ -1,3 +1,5 @@
+import json
+
 import pytest
 import torch
 from helpers import TINY_MODEL
@@ -47,13 +49,14 @@ def test_causal_no_leakage(tok):
 def test_bundle_roundtrip(tok, tmp_path):
     model = build_model(TINY_MODEL, tok, LABELS).eval()
     fmt = TextFormat(max_length=128)
-    save_bundle(tmp_path, model, tok, LABELS, fmt, {"stage": "train"})
+    save_bundle(tmp_path, model, tok, LABELS, fmt, lineage={"git": {"sha": "abc"}})
     model2, _, labels2, fmt2, meta = load_bundle(tmp_path)
     b = batch(len(tok))
     b.pop("labels")
     assert torch.allclose(model(**b)["logits"]["color"], model2(**b)["logits"]["color"], atol=1e-5)
     assert labels2.aspect_names == ["size", "color"] and fmt2 == fmt
-    assert meta["train_manifest"]["stage"] == "train"
+    assert "train_manifest" not in meta  # data lineage lives in lineage.json only
+    assert json.loads((tmp_path / "lineage.json").read_text())["git"]["sha"] == "abc"
 
 
 def test_bundle_rejects_tampered_tokenizer(tok, tmp_path):

@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .lineage import read_bundle_lineage, summary_tags
+from .lineage import read_bundle_lineage
 from .tracking import resolve_tracking_uri
 
 META_FILES = ["bundle.json", "labels.json", "lineage.json", "config.yaml", "heads.pt"]
@@ -69,12 +69,9 @@ def register_bundle(cfg, tracker, bundle: str | Path, extra_tags: dict | None = 
             name, description=f"DeepAffinity trained on {cfg.data.name}; see lineage tags"
         )
     lineage = read_bundle_lineage(bundle)
-    tags = {
-        **summary_tags(lineage),
-        "run_name": str(cfg.get("run_name")),
-        "local_path": rel_path(bundle),
-        **(extra_tags or {}),
-    }
+    # code / config / data lineage lives on the linked run (run_id); the version only adds
+    # what the run cannot know: where the weights are, and later the gate decision + Hub copy
+    tags = {"local_path": rel_path(bundle), **(extra_tags or {})}
     mv = c.create_model_version(
         name, source=f"runs:/{tracker.run_id}/model", run_id=tracker.run_id, tags=tags
     )

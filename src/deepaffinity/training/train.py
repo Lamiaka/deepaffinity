@@ -124,7 +124,6 @@ def train(cfg) -> Path:
             tok,
             labels,
             fmt,
-            manifest,
             lineage={**lineage, "step": step_},
             config_text=cfg_text,
         )

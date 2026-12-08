@@ -189,10 +189,11 @@ The pretrained backbone is downloaded once into `models/SmolLM2-135M/` (automati
 **Lineage.** Every training run, evaluation and gate decision records the git commit (and
 whether the tree had uncommitted changes), the fully resolved config and its hash, every
 preprocessing manifest with a SHA-256 of each stage's output files, the package versions and the
-MLflow run id (`src/deepaffinity/lineage.py`). It is stored in three places that point at each
-other: `lineage.json` + `config.yaml` inside the model bundle, the MLflow run (tags such as
+MLflow run id (`src/deepaffinity/lineage.py`). It is stored in two places that point at each
+other: `lineage.json` + `config.yaml` inside the model bundle, and the MLflow run (tags such as
 `git_sha`, `config_hash`, `data.train.shards.parquet.sha256`, and the full record under
-`lineage/`), and the registry version's tags. Evaluations also record an `eval_set_id` (hash of
+`lineage/`). A registry version links to that run and only adds what the run cannot know:
+where the weights are (`local_path`, `hf_repo`, `hf_revision`) and the gate decision. Evaluations also record an `eval_set_id` (hash of
 the eval users and every policy's examples): two numbers are comparable only if they share it,
 and an eval run tags the training run of the checkpoint it scored.
 

@@ -8,7 +8,7 @@ A lineage record ties together
   run      the tracking run id (filled in by the caller)
 
 It is written into every model bundle (lineage.json + config.yaml), logged to the tracking
-run, and copied onto the model registry version and the published model card, so any number
+run (which the registry version links to) and summarised in the model card, so any number
 in a report can be traced back to code, config and data. Paths are repo-relative.
 """
 
@@ -17,7 +17,6 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
-import subprocess
 import time
 from importlib import metadata
 from pathlib import Path
@@ -25,6 +24,7 @@ from typing import Any
 
 from omegaconf import OmegaConf
 
+from .gitinfo import git_info
 from .preprocess.manifest import file_hashes, file_sha256  # noqa: F401  (re-exported)
 
 LINEAGE_VERSION = 1
@@ -35,24 +35,6 @@ STAGE_FILES = {
     "train": ["shards.parquet", "labels.json"],
     "eval": ["users.parquet"],
 }
-
-
-def _git(*args: str) -> str | None:
-    try:
-        return subprocess.check_output(["git", *args], text=True, stderr=subprocess.DEVNULL).strip()
-    except Exception:
-        return None
-
-
-def git_info() -> dict[str, Any]:
-    sha = _git("rev-parse", "HEAD")
-    status = _git("status", "--porcelain", "--untracked-files=no")
-    return {
-        "sha": sha or "unknown",
-        "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
-        "dirty": bool(status) if status is not None else None,
-        "remote": _git("config", "--get", "remote.origin.url"),
-    }
 
 
 def package_versions() -> dict[str, str | None]:

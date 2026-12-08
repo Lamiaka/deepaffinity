@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from typing import Any, Protocol
 
 
@@ -62,8 +61,7 @@ class MLflowTracker:
         if self.tracking_uri:
             mlflow.set_tracking_uri(self.tracking_uri)
         mlflow.set_experiment(experiment)
-        self._run = mlflow.start_run(run_name=run_name)
-        mlflow.set_tag("git_sha", git_sha())
+        self._run = mlflow.start_run(run_name=run_name)  # callers tag it with lineage
 
     @property
     def run_id(self) -> str:
@@ -90,15 +88,6 @@ class MLflowTracker:
 
     def close(self):
         self.mlflow.end_run()
-
-
-def git_sha() -> str:
-    try:
-        return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
-        ).strip()
-    except Exception:
-        return "unknown"
 
 
 def resolve_tracking_uri(configured: str | None) -> str | None:

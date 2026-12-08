@@ -3,7 +3,7 @@
 <dir>/backbone/       backbone weights + tokenizer (with special tokens)
 <dir>/heads.pt        category embedding + aspect heads
 <dir>/labels.json     label space from training preprocessing
-<dir>/bundle.json     text format, tokenizer fingerprint, training-data manifest
+<dir>/bundle.json     text format, tokenizer fingerprint (what loading needs)
 <dir>/lineage.json    git commit, resolved-config hash, data manifests + hashes, run id
 <dir>/config.yaml     the fully resolved training config
 """
@@ -29,7 +29,6 @@ def save_bundle(
     tokenizer,
     labels: LabelSpace,
     fmt: TextFormat,
-    train_manifest: dict | None = None,
     lineage: dict | None = None,
     config_text: str | None = None,
 ) -> None:
@@ -49,7 +48,6 @@ def save_bundle(
                 "category_dim": model.category_emb.embedding_dim,
                 "text_format": fmt.to_dict(),
                 "tokenizer_fingerprint": tokenizer_fingerprint(tokenizer),
-                "train_manifest": train_manifest or {},
             },
             indent=1,
             default=str,
