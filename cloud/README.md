@@ -82,7 +82,7 @@ credentials from Google.
 7. Fill in `configs/env/gcp.yaml` (project, bucket, image path, service account), then:
 
 ```
-uv lock && uv sync --extra cloud      # new `cloud` extra
+uv lock && uv sync --all-extras     # all extras incl. the new `cloud` one (naming only one removes the rest)
 git commit -am "cloud config"         # images are built from commits
 da-cloud build                        # ~10-15 min the first time
 da-cloud push-data configs/fashion_5core_rndcutoff.yaml
