@@ -30,6 +30,7 @@ from ..preprocess.layout import Layout
 from ..preprocess.manifest import read_manifest
 from ..tracking import flatten, log_inputs, setup_mlflow, str_tags
 from .dataset import ShardDataset, collate
+from .gpu_metrics import apple_gpu_metrics
 
 
 def set_seed(seed: int) -> None:
@@ -91,8 +92,12 @@ def train(cfg) -> Path:
     use_bf16 = cfg.train.get("bf16", False) and device.type in ("cuda", "mps")
 
     setup_mlflow(cfg)
-    # log_system_metrics: CPU / memory / disk every 10 s as system/* metrics (GPU: NVIDIA only)
-    with mlflow.start_run(run_name=cfg.run_name, log_system_metrics=True) as run:
+    # log_system_metrics: CPU / memory / disk every 10 s as system/* metrics (GPU: NVIDIA only);
+    # apple_gpu_metrics adds GPU utilisation + memory on Apple silicon (MPS)
+    with (
+        mlflow.start_run(run_name=cfg.run_name, log_system_metrics=True) as run,
+        apple_gpu_metrics(run.info.run_id, device),
+    ):
         mlflow.log_params(flatten(OmegaConf.to_container(cfg, resolve=True)))
         mlflow.log_params(
             {

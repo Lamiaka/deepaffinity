@@ -1,0 +1,12 @@
+{
+ "run_name": "fashion-smollm2-135m_norm",
+ "archived": "2026-12-09T08:33:30",
+ "checkpoint": "checkpoints/fashion-smollm2-135m_norm/final",
+ "data": "data/processed/fashion_5core/v1-norm",
+ "git_sha": "f9d1720a8942395bfb3729ecdc916119be8868cd",
+ "mlflow_run_id": "6a919de08f224bf8a33ea5525465890f",
+ "registry": {
+  "name": "deepaffinity-fashion_5core",
+  "version": "1"
+ }
+}

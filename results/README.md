@@ -3,9 +3,51 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
-## Latest results
+## Run 006: canonical aspect values (current champion)
 
-First run, 2026-12-08: Amazon 2018 Clothing, Shoes and Jewelry 5-core, temporal split at
+2026-12-09, lab book [006](../labbook/006-value-normalisation.md), evidence
+[2026-12-09_fashion-smollm2-135m_norm/](2026-12-09_fashion-smollm2-135m_norm/). Same data,
+model and training as run 004; the only change is `data.normalizer: v2` (xl = x-large,
+`8 b(m) us` = 8, `black suede` = black, ...). Registry: `deepaffinity-fashion_5core` v1,
+alias `champion`.
+
+**Same eval set, run 004 vs run 006** (`da-gate`: the old model's answers mapped to v2 values)
+
+| DeepAffinity, policy | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| `h24h_w7d` (paper) | 0.151 → 0.129 | **0.151 → 0.236** | 0.182 → 0.182 | 0.161 → **0.182** |
+| `h24h_any` | 0.125 → 0.123 | **0.166 → 0.237** | 0.209 → 0.209 | 0.167 → **0.190** |
+| `h30d_w30d` | 0.131 → 0.117 | **0.161 → 0.246** | 0.225 → 0.225 | 0.173 → **0.196** |
+
+Gate decision: promote (+0.021 mean F1 on `h24h_w7d`, threshold 0.005).
+
+**All models on the v2 eval set, per aspect (brand / size / color, mean)**
+
+| Model | `h24h_w7d` | `h24h_any` |
+|---|---|---|
+| MCV | 0.376 / 0.208 / 0.211, **0.265** | 0.381 / 0.199 / 0.259, **0.280** |
+| PMCV | 0.035 / 0.223 / 0.102, 0.120 | 0.056 / 0.201 / 0.109, 0.122 |
+| MRV | 0.012 / 0.216 / 0.150, 0.126 | 0.052 / 0.195 / 0.092, 0.113 |
+| DeepAffinity | 0.129 / **0.236** / 0.182, 0.182 | 0.123 / **0.237** / 0.209, 0.190 |
+| DeepAffinity-abstain | 0.088 / 0.232 / 0.070, 0.130 | 0.074 / 0.246 / 0.060, 0.127 |
+
+**Mean F1 across the target-policy grid** (v2 eval set, same 1,000 eval users)
+
+| Policy | Examples per aspect | MCV | PMCV | MRV | DeepAffinity | DeepAffinity-abstain |
+|---|---|---|---|---|---|---|
+| `h0_w7d` | ~82 | 0.249 | 0.117 | 0.117 | 0.171 | 0.126 |
+| `h24h_w7d` (paper) | ~92 | 0.265 | 0.120 | 0.126 | 0.182 | 0.130 |
+| `h7d_w7d` | ~164 | 0.292 | 0.121 | 0.116 | 0.189 | 0.132 |
+| `h30d_w30d` | ~507 | 0.285 | 0.126 | 0.114 | 0.196 | 0.131 |
+| `h24h_w7d_all` | ~119 | 0.268 | 0.130 | 0.120 | 0.186 | 0.123 |
+| `h24h_any` | ~609 | 0.280 | 0.122 | 0.113 | 0.190 | 0.127 |
+
+**Training:** 5,000 steps x 16 histories, as run 004; about 10 h on the M4 Pro (7 s/step).
+Loss 5.6 → 4.1 (not comparable with run 004's: the label space is smaller).
+
+## Run 004: first 5-core run
+
+2026-12-08, lab book [004](../labbook/004-first-5core-run.md): Amazon 2018 Clothing, Shoes and Jewelry 5-core, temporal split at
 2018-07-01, checkpoint `checkpoints/fashion5-smollm2-135m/final`. Micro-F1, gold `<unk>`
 excluded. `DeepAffinity` always commits to a known value (like the baselines);
 `DeepAffinity-abstain` may predict `<unk>`. The paper's numbers are on eBay data, so they are a
@@ -41,6 +83,12 @@ Apple M4 Pro), 8.5 h, about 6 s/step. Loss went from 5.5 to 4.3, mostly in the f
 
 ### Findings
 
+- **Canonical values help size a lot, and only size** (run 006). Merging spellings lifts
+  DeepAffinity size F1 from 0.15 to 0.24 on the same eval set, and the history baselines even
+  more (PMCV and MRV size about 0.13 to 0.22). Brand and color are unchanged for the model.
+- **Comparing runs needs the same eval set.** Scored on their own eval sets, runs 004 and 006
+  look equal (0.185 vs 0.182 mean); on the same set 006 is +0.021. The normaliser also changes
+  the eval set (MCV color 0.30 to 0.26 on `h24h_any`), which hid the gain.
 - **Size is personal, and DeepAffinity wins it** (0.20 vs at best 0.18 for the baselines), which
   is the paper's core claim.
 - **On Amazon, brand and color follow the category, not the user.** Users rarely re-buy a brand

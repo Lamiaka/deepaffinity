@@ -23,4 +23,4 @@ smoke:
 	da-embed configs/smoke.yaml checkpoint=outputs/smoke/checkpoints/final
 
 mlflow:
-	mlflow ui --backend-store-uri sqlite:///mlflow.db
+	mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001

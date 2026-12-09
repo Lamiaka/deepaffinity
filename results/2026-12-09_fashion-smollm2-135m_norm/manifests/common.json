@@ -1,0 +1,46 @@
+{
+ "stage": "common",
+ "created": "2026-12-08T10:38:56",
+ "git_sha": "unknown",
+ "data_config": "f2aab05a9538",
+ "aspects": [
+  "brand",
+  "size",
+  "color"
+ ],
+ "normalizer": "v2",
+ "split": {
+  "mode": "temporal",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "stats": {
+  "source": {
+   "reviews_read": 11285464,
+   "reviews_without_metadata": 0,
+   "variant_copies_collapsed": 1352499,
+   "aspects_dropped_conflicting_copies": 57860,
+   "purchases": 9932965
+  },
+  "users": 300000,
+  "events": 2374004,
+  "events_before_train_limit": 2343946,
+  "ts_min": 1053907200,
+  "ts_max": 1538524800,
+  "aspect_coverage": {
+   "brand": 0.5817117410080185,
+   "size": 0.7216007218184973,
+   "color": 0.7959653816927015
+  },
+  "warnings": []
+ },
+ "files": {
+  "events.parquet": {
+   "sha256": "62447f1225580be98646949978272bdef09bdde9b696c7a5c035f0a248c9bf2c",
+   "bytes": 346150088,
+   "mtime_ns": 1796722734264787473
+  }
+ }
+}
