@@ -13,14 +13,21 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 004 | First 5-core run vs heuristics | done | 0.185 (MCV 0.279) | [004](004-first-5core-run.md) |
 | 005 | `<unk>` decision rule: abstain vs commit | done | 0.119 to 0.185 | [005](005-unk-decision-rule.md) |
 | 006 | Canonical aspect values (normalizer v2) | done, champion | 0.182 (004 on same set 0.161) | [006](006-value-normalisation.md) |
-| 007 | Normalised values + random-cutoff split | to run | pending | [007](007-norm-random-cutoff.md) |
-| 008 | Lineage, model registry, promotion gate, serving | done | n/a | [008](008-mlops-lineage-registry.md) |
+| 007 | Random-cutoff split (same length as 006) | to run | pending | [007](007-norm-random-cutoff.md) |
+| 008 | One full epoch (on 007's data) | to run | pending | [008](008-full-epoch.md) |
+| 009 | Fixed-token batching (4,096 tokens per micro-batch) | to run | pending | [009](009-token-batching.md) |
+
+## Engineering notes
+
+System and architecture work that is not an experiment lives in [`engineering/`](engineering/), unnumbered:
+
+- [Lineage, model registry, promotion gate and serving](engineering/mlops-lineage-registry.md)
 
 ## Next steps
 
-1. Raise `preprocess.eval_max_users` to 10,000 for a trustworthy table.
+1. Run 007, 008, 009 (split, epoch length, token batching: one change each).
 2. Add a validation loss (held-out training users) to tell under-fitting from over-fitting.
-3. Train about one full epoch with `model.max_length=512` (overnight on the M4 Pro).
+3. `max_length` at the p99 history length (notebook "Choosing `max_length`" table), with token batching.
 4. Try a larger `model.category_dim` (for example 256).
 5. Then the SFT and prompted-LLM baselines and the ranking evaluation.
 

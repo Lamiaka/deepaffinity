@@ -1,0 +1,11 @@
+# 008: one full epoch (lab book 008).
+# The ONE change vs 007 (configs/fashion_5core_rndcutoff.yaml): training length.
+#   One pass over every training history (train.epochs: 1.0, ~15.8k steps of 16) instead of
+#   5,000 steps (~0.32 epoch). About 34 h on the M4 Pro, resumable (train.resume=true).
+# Same data version (v3-rndcutoff) and eval set as 007, so `da-gate` compares them directly.
+base: fashion_5core_rndcutoff.yaml
+run_name: fashion-smollm2-135m_v3_rndcutoff_1ep
+train:
+  epochs: 1.0               # overrides max_steps; steps = histories / 16, logged as train.total_steps
+  warmup_steps: 1000
+  save_every: 2000          # bundle every ~4 h (540 MB each)

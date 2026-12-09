@@ -1,0 +1,27 @@
+# 007: random-cutoff split, everything else as 006 (lab book 007).
+# The ONE change vs 006 (configs/fashion_5core_norm.yaml): the split.
+#   10% of users held out entirely (never trained on), each evaluated at a seeded random cutoff
+#   among their own purchase times; training uses the other 90% with their full histories
+#   (no global date). Same length as 006: 5,000 steps of 16 histories (~0.32 epoch, ~10 h).
+# Housekeeping that comes with a new data version: normalizer v3 (v2 minus the brand rule
+# that turned "Byredo" into "redo") and 10,000 eval users for steadier numbers.
+# 008 (configs/fashion_5core_rndcutoff_1ep.yaml) reuses this data and only trains longer.
+base: fashion_5core_norm.yaml
+run_name: fashion-smollm2-135m_v3_rndcutoff
+data:
+  version: v3-rndcutoff
+  normalizer: v3
+  split:
+    mode: random_cutoff
+    eval_user_frac: 0.1
+    max_cutoff_ts: null
+preprocess:
+  eval_max_users: 10000
+model:
+  # speed only, same maths: benchmarked 2026-12-09 on the M4 Pro, 30 steps 3.0 -> 2.2 min,
+  # GPU memory 7.5 -> 23 GB (micro-batch 8 without it: 44 GB and slower)
+  gradient_checkpointing: false
+registry:
+  # own registered model: 006 trained on the users this split holds out for evaluation, so the
+  # two must not be gated against each other on this eval set. 008 is gated against 007.
+  name: deepaffinity-fashion_5core-rndcutoff

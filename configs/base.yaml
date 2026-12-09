@@ -59,10 +59,17 @@ train:
   weight_decay: 0.01
   warmup_steps: 1000        # paper
   max_steps: 10000          # paper: 200K fashion, 380K all-categories
+  epochs: null              # set (e.g. 1.0) to train N passes over the data instead of max_steps
+  batch_tokens: null        # set (e.g. 4096) to fill each micro-batch by tokens instead of
+                            # micro_batch_size histories: similar lengths batched together, rows x
+                            # longest <= batch_tokens (little padding, steady memory); see batching.py
   max_grad_norm: 1.0
   bf16: true
   log_every: 20
-  save_every: 2000
+  save_every: 2000          # full model bundle at checkpoints/<run>/step-N
+  resume_every: 500         # overwrite checkpoints/<run>/resume.pt (weights + optimizer + data
+                            # position); restart with train.resume=true after a crash or sleep
+  resume: false
   output_dir: checkpoints/${run_name}   # checkpoints stay local
 
 eval:

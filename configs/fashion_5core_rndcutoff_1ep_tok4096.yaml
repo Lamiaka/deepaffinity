@@ -1,0 +1,10 @@
+# 009: fixed-token batching (lab book 009).
+# The ONE change vs 008 (configs/fashion_5core_rndcutoff_1ep.yaml): how histories are batched.
+#   Micro-batches are filled to 4,096 padded tokens with histories of similar length (~6 users
+#   each, ~24 per optimizer step, 99% padding efficiency) instead of 4 random histories
+#   (16 per step). Same data, same one epoch, same eval set as 007/008.
+#   Benchmark 2026-12-09 on the M4 Pro: 4.53 s/step, 22.8 GB, epoch ~13.2 h (008: ~19.5 h).
+base: fashion_5core_rndcutoff_1ep.yaml
+run_name: fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+train:
+  batch_tokens: 4096        # micro_batch_size is ignored when this is set

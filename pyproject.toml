@@ -19,12 +19,14 @@ dependencies = [
   "tokenizers>=0.20",
   "mlflow>=3.18.0",            # full MLflow: sqlite tracking store + model registry
   "psutil>=5.9",               # MLflow system metrics (CPU / memory / disk) during training
+  "pandas-stubs~=3.1.2",
 ]
 
 [project.optional-dependencies]
 track = []                    # kept so old commands still work; mlflow is now a core dependency
 hub = ["huggingface_hub>=0.25", "safetensors>=0.4"]
 dashboard = ["streamlit>=1.40"]
+notebook = ["jupyterlab>=4", "matplotlib>=3.8"]   # notebooks/ (data checks)
 serve = []                    # kept so old commands still work; serving is `mlflow models serve`
 dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8"]
 

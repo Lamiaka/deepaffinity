@@ -44,10 +44,38 @@ Full tables: `results/README.md`. Training took about 10 h (7 s/step vs 6 for 00
 - Brand is slightly lower (0.15 → 0.13 on ~93 examples), within noise.
 - Comparing each run on its own eval set hid the gain (0.185 vs 0.182): the normaliser changes
   the eval set too. Always compare on one eval set (the gate does).
-- Color scores of the two models are identical to three decimals on all three policies, which
-  is unusual: check that 004's color answers are mapped to v2 values correctly.
+- Color scores of the two models are identical because both models answer **black** for 98% of
+  color queries (see the deep-dive below); the v1 → v2 mapping itself is fine.
+
+## Deep-dive: brand and color (2026-12-09)
+
+Per-example comparison of both models on the v2 eval set (`da-evaluate` now writes
+`predictions.parquet`; files in `outputs/diag/{006,004-v2}/`).
+
+**Color is flat because the color head has collapsed to the global majority.** Both models
+predict `black` for 98% of color queries (4 distinct answers; gold has 194 values, black is
+21% of them). 97-99% of answers are identical between the models, so normalisation cannot move
+the score: F1 ≈ share of black in the gold. MCV, which predicts the top color *per category*
+(50 distinct answers), scores 0.254 vs 0.209 on `h24h_any`; where they differ, MCV is right 41
+times and DeepAffinity 17.
+
+**The brand drop is noise.** The models disagree on half the brand answers, but on `h24h_w7d`
+the net difference is 2 examples (old right 3 times where new is wrong, new right once), and
+on the larger `h24h_any` set they are equal (0.123 vs 0.125, 21 vs 22 wins). DeepAffinity
+predicts a small set of popular brands (`amazon collection`, `merrell`, `dream pairs`, ...) and
+agrees with MCV only 32% of the time; MCV is right 179 times where they differ, DeepAffinity 22.
+
+**Size** shows the opposite: 70% of answers changed, the new model wins 104 vs 55.
+
+**Reading:** for brand and color the model has not learnt the category signal, which MCV gets
+for free from counting. Likely causes: (1) under-training, about 0.29 of an epoch, so most of the
+10,000 category embeddings are barely updated; (2) `<unk>` is a training label, and for color it
+is the most frequent one (about 42% of targets), so the head learns "unk, else black".
 
 ## Next steps
 
-- Check the color mapping and where color predictions differ (open question above).
+- Train longer (more of an epoch) and compare color/brand diversity of the answers.
+- Test excluding `<unk>` targets from the loss (the paper drops rare values instead of
+  training on them), or down-weighting them.
+- Watch "distinct answers per aspect" as a collapse check in evaluation.
 - 007: same data + random-cutoff split; new data versions use normalizer v3.

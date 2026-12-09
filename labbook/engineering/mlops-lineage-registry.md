@@ -1,4 +1,4 @@
-# 008: Lineage, model registry, promotion gate and serving
+# Lineage, model registry, promotion gate and serving
 
 - **Date:** 2026-12-08
 - **Question:** can every reported number be traced back to the exact code, config and data that

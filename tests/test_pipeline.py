@@ -82,8 +82,15 @@ def test_common_events_are_already_clean(run):
 
 def test_evaluation_grid(run):
     cfg, _, bundle = run
-    res = evaluate(cfg, str(bundle))
+    rows: list[dict] = []
+    res = evaluate(cfg, str(bundle), predictions=rows)
     assert set(res) == {"h24h_w7d", "h7d_w14d", "h24h_w7d_all"}
+    # saved predictions reproduce the reported numbers (recall on gold values in the vocab)
+    df = pd.DataFrame(rows)
+    one = df[(df.policy == "h24h_w7d") & (df.model == "MCV") & (df.aspect == "size")]
+    known = one[one.gold != "<unk>"]
+    assert len(known) == res["h24h_w7d"]["MCV"]["size/n"]
+    assert (known.pred == known.gold).mean() == pytest.approx(res["h24h_w7d"]["MCV"]["size/recall"])
     for per_model in res.values():
         assert set(per_model) == {"MCV", "PMCV", "MRV", "DeepAffinity", "DeepAffinity-abstain"}
         assert all(0 <= m["mean/f1"] <= 1 for m in per_model.values())

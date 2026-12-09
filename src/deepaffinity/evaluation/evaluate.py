@@ -40,15 +40,32 @@ from .heuristics import MCV, MRV, PMCV
 from .metrics import report
 
 
-def _score(examples: pd.DataFrame, histories, predict_user) -> dict[str, float]:
-    """predict_user((user_id, cutoff), history, [(aspect, category), ...]) -> [value, ...]"""
+def _score(examples: pd.DataFrame, histories, predict_user, rows: list | None = None, **tag):
+    """predict_user((user_id, cutoff), history, [(aspect, category), ...]) -> [value, ...]
+    rows: if given, one dict per prediction is appended (user, aspect, category, gold, pred,
+    raw = the model's own answer before mapping to this dataset's values), plus `tag`."""
     per = defaultdict(lambda: ([], []))
     for (uid, cutoff), g in examples.groupby(["user_id", "cutoff_ts"], sort=False):
         hist = [e for e in histories[uid] if e.ts < cutoff]
         preds = predict_user((uid, int(cutoff)), hist, list(zip(g.aspect, g.category, strict=True)))
-        for a, p, gold in zip(g.aspect, preds, g.gold, strict=True):
+        raw = getattr(predict_user, "raw", preds)
+        for a, c, p, r, gold in zip(g.aspect, g.category, preds, raw, g.gold, strict=True):
             per[a][0].append(p)
             per[a][1].append(gold)
+            if rows is not None:
+                rows.append(
+                    {
+                        **tag,
+                        "user_id": uid,
+                        "cutoff_ts": int(cutoff),
+                        "aspect": a,
+                        "category": c,
+                        "gold": gold,
+                        "pred": p,
+                        "raw": r,
+                        "n_history": len(hist),
+                    }
+                )
     return report(dict(per))
 
 
@@ -67,8 +84,10 @@ def _embed_eval_users(cfg, layout, histories, pred) -> dict[tuple[str, int], obj
 
 
 def evaluate(
-    cfg, checkpoint: str | None = None, baselines: bool = True
+    cfg, checkpoint: str | None = None, baselines: bool = True, predictions: list | None = None
 ) -> dict[str, dict[str, dict[str, float]]]:
+    """predictions: if a list is given, every single prediction is appended to it (see _score),
+    for error analysis; da-evaluate writes them to predictions.parquet."""
     layout = Layout.from_cfg(cfg)
     labels = LabelSpace.load(layout.labels)
     histories = load_histories(layout.events)
@@ -77,7 +96,7 @@ def evaluate(
         # heuristics may name values outside the label space: those become <unk>
         # (an abstention), so every model chooses from the same vocabulary
         def wrapped(key, h, q):
-            preds = fn(key, h, q)
+            preds = wrapped.raw = fn(key, h, q)
             return [labels.aspects[a].canonical(p) for (a, _), p in zip(q, preds, strict=True)]
 
         return wrapped
@@ -126,7 +145,8 @@ def evaluate(
         read_manifest(d)
         examples = pd.read_parquet(d / "examples.parquet")
         results[policy.name] = {
-            name: _score(examples, histories, fn) for name, fn in models.items()
+            name: _score(examples, histories, fn, predictions, policy=policy.name, model=name)
+            for name, fn in models.items()
         }
     return results
 
@@ -166,15 +186,19 @@ def log_results(results: dict, out: Path, model_id: str | None = None) -> None:
                 {f"eval/{policy}/{model}/{k}": v for k, v in metrics.items()}, model_id=mid
             )
     mlflow.log_artifact(str(out / "results.json"))
+    if (out / "predictions.parquet").exists():
+        mlflow.log_artifact(str(out / "predictions.parquet"))
 
 
 def main(argv: list[str] | None = None) -> None:
     argv = argv if argv is not None else sys.argv[1:]
     cfg = load_config(argv[0], argv[1:])
     checkpoint = cfg.get("checkpoint")
-    results = evaluate(cfg, checkpoint)
+    predictions: list[dict] = []
+    results = evaluate(cfg, checkpoint, predictions=predictions)
     out = Path(cfg.eval.output_dir)
     out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(predictions).to_parquet(out / "predictions.parquet", index=False)
     setup_mlflow(cfg)
     with mlflow.start_run(run_name=cfg.run_name) as run:
         lineage = eval_lineage(cfg, checkpoint, run.info.run_id)
@@ -202,6 +226,7 @@ def main(argv: list[str] | None = None) -> None:
         for model, metrics in per_model.items():
             print(f"{policy:>16} {model:>20} mean F1 {metrics['mean/f1']:.4f}")
     print(f"eval set id {lineage.get('eval_set_id')}  ->  {out / 'results.json'}")
+    print(f"every prediction (for error analysis): {out / 'predictions.parquet'}")
 
 
 if __name__ == "__main__":

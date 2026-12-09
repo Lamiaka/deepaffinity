@@ -46,6 +46,7 @@ findings and the policy grid: **[results/README.md](results/README.md)**.
 | [`results/`](results/)`<date>_<run>/` | committed evidence per evaluated run (`da-archive`) | yes | [results/README.md](results/README.md) |
 | [`labbook/`](labbook/) | one page per experiment: question, setup, result, next step | yes | [labbook/README.md](labbook/README.md) |
 | [`app/`](app/) | Streamlit dashboard and your prediction UI | yes | [app/README.md](app/README.md) |
+| [`notebooks/`](notebooks/) | `data_check.ipynb`: inspect a preprocessed data version before training (`uv sync --extra notebook`) | yes | |
 | [`tests/`](tests/) | unit, leakage, train/serve consistency, end-to-end | yes | |
 
 ## Quick start
