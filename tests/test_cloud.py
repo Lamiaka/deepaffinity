@@ -94,7 +94,10 @@ def test_job_spec_for_vertex():
 
 def test_env_placeholders_are_refused(tmp_path):
     p = tmp_path / "gcp.yaml"
-    p.write_text((ROOT / "configs/env/gcp.yaml").read_text())
+    # the real configs/env/gcp.yaml is filled in, so put a placeholder back into a copy
+    env = OmegaConf.load(ROOT / "configs/env/gcp.yaml")
+    env.bucket = "YOUR_BUCKET"
+    OmegaConf.save(env, p)
     with pytest.raises(SystemExit, match="fill in"):
         load_env("gcp", p)
 
