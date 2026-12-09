@@ -1,0 +1,29 @@
+# DeepAffinity TRAINING image for cloud GPUs (CUDA). Built by `da-cloud build` (Cloud Build), or:
+#   docker build -f cloud/Dockerfile.train -t deepaffinity-train .
+# Same code and locked dependencies as your Mac (uv.lock); PyPI's Linux torch wheels include CUDA.
+# Data, backbone and outputs are NOT in the image: jobs read and write the mounted bucket.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
+    MLFLOW_DISABLE_TELEMETRY=true HF_HUB_DISABLE_TELEMETRY=1 \
+    TQDM_MININTERVAL=60
+# TQDM_MININTERVAL: one progress line per minute in the job logs instead of one per step
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+WORKDIR /srv
+# dependencies first (cached layer), then the project itself
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --frozen --no-dev --no-install-project --extra cloud --extra hub
+COPY src ./src
+COPY configs ./configs
+RUN uv sync --frozen --no-dev --extra cloud --extra hub
+ENV PATH=/srv/.venv/bin:$PATH
+
+# lineage inside the job: no .git in the image, so the commit comes in as build args
+ARG GIT_SHA=unknown
+ARG GIT_BRANCH=
+ARG GIT_DIRTY=false
+ENV DA_GIT_SHA=$GIT_SHA DA_GIT_BRANCH=$GIT_BRANCH DA_GIT_DIRTY=$GIT_DIRTY
+LABEL org.opencontainers.image.revision=$GIT_SHA org.opencontainers.image.title="deepaffinity-train"
+
+CMD ["da-cloud-entry", "--help"]

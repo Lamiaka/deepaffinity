@@ -4,24 +4,31 @@ One page per experiment, named `NNN-short-name.md`. `da-new <name> --from <confi
 page (from `_template.md`), its config and the index row; see [Running a new experiment](#running-a-new-experiment) below.
 Link each page to its MLflow run(s) and the git SHA. Record negative results too.
 
-| # | Experiment | Status | Mean F1 | Page |
+| # | Experiment | Status | Mean F1, `h24h_w7d` (eval set) | Page |
 |---|---|---|---|---|
 | 000 | Repo setup and smoke test | done | n/a | [000](000-setup.md) |
 | 001 | Preprocessing split (train / eval / infer) | done | n/a | [001](001-preprocessing-split.md) |
 | 002 | Amazon 2018 data and variant-copy collapse | done | n/a | [002](002-amazon-data-variant-collapse.md) |
 | 003 | Switchable split and `<unk>` label | done | n/a | [003](003-random-cutoff-split-unk.md) |
-| 004 | First 5-core run vs heuristics | done | 0.185 (MCV 0.279) | [004](004-first-5core-run.md) |
-| 005 | `<unk>` decision rule: abstain vs commit | done | 0.119 to 0.185 | [005](005-unk-decision-rule.md) |
-| 006 | Canonical aspect values (normalizer v2) | done, champion | 0.182 (004 on same set 0.161) | [006](006-value-normalisation.md) |
+| 004 | First 5-core run vs heuristics | done | 0.185 (v1 set; MCV 0.279) | [004](004-first-5core-run.md) |
+| 005 | `<unk>` decision rule: abstain vs commit | done | 0.119 to 0.185 (v1 set) | [005](005-unk-decision-rule.md) |
+| 006 | Canonical aspect values (normalizer v2) | done, champion | **0.182** (v2 set; 004 on v2: 0.161; MCV 0.265) | [006](006-value-normalisation.md) |
 | 007 | Random-cutoff split (same length as 006) | to run | pending | [007](007-norm-random-cutoff.md) |
 | 008 | One full epoch (on 007's data) | to run | pending | [008](008-full-epoch.md) |
 | 009 | Fixed-token batching (4,096 tokens per micro-batch) | to run | pending | [009](009-token-batching.md) |
+
+Mean F1 is only comparable **within one eval set**. A new data version (normalizer, split, eval
+users) builds a new eval set, so 004's 0.185 on the v1 set and 006's 0.182 on the v2 set cannot
+be compared: on the same v2 set 004 scores 0.161, and the gate promoted 006 on that comparison.
+007 onwards use the `v3-rndcutoff` set (different users and cutoffs), so they are compared
+with each other and with the heuristics on that set, not with 004/006.
 
 ## Engineering notes
 
 System and architecture work that is not an experiment lives in [`engineering/`](engineering/), unnumbered:
 
 - [Lineage, model registry, promotion gate and serving](engineering/mlops-lineage-registry.md)
+- [Cloud training on GCP (Vertex AI)](../cloud/README.md): `da-cloud`, Spot GPUs, bucket layout, MLflow import
 
 ## Next steps
 

@@ -1,0 +1,23 @@
+# Google Cloud target for `da-cloud` (see cloud/README.md for the one-time setup).
+# Replace every YOUR_... value; nothing secret goes here (auth is your `gcloud auth login`).
+provider: gcp
+project: deepaffinity
+region: europe-west4                 # jobs, bucket and image in the same region; must offer L4s
+bucket: deepaffinity-runs                 # name only (no gs://); single-region bucket in `region`
+image: europe-west4-docker.pkg.dev/deepaffinity/deepaffinity/train   # Artifact Registry path
+service_account: deepaffinity-train@deepaffinity.iam.gserviceaccount.com   # null = Vertex default
+
+machine:
+  type: g2-standard-8                # 8 vCPU, 32 GB RAM
+  accelerator: NVIDIA_L4             # 24 GB, bf16; A100: a2-highgpu-1g + NVIDIA_TESLA_A100
+  count: 1
+spot: true                           # ~60-70% cheaper, may be preempted (job restarts and resumes)
+timeout_hours: 48
+disk_gb: 200                         # local SSD for checkpoints before they sync to the bucket
+sync_minutes: 10                     # how often the job copies MLflow + checkpoints to the bucket
+
+# config overrides applied to every cloud job (after the experiment config, before your own)
+overrides: []
+
+# optional shared MLflow server; null = each job tracks locally and `da-cloud pull` imports it
+mlflow_tracking_uri: null

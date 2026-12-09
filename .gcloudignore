@@ -1,0 +1,20 @@
+# What `gcloud builds submit` uploads: the code, not data or results (mirrors .dockerignore)
+.gcloudignore
+.git
+.venv
+.idea
+.trash
+data/
+models/
+checkpoints/
+outputs/
+mlruns/
+mlflow.db
+results/
+labbook/
+notebooks/
+app/
+tests/
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache

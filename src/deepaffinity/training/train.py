@@ -51,9 +51,16 @@ RESUME_FILE = "resume.pt"
 
 
 def _resume_hash(cfg) -> str:
-    """Config hash ignoring train.resume itself (the restart adds it)."""
+    """Hash of what determines the training maths. Ignores train.resume (the restart adds it)
+    and WHERE things live (data.root, model.backbone folder, output dirs, tracking, registry),
+    so a run can resume on another machine, e.g. a restarted cloud job on a fresh disk."""
     c = OmegaConf.to_container(cfg, resolve=True)
     c["train"].pop("resume", None)
+    c["train"].pop("output_dir", None)
+    c.get("data", {}).pop("root", None)
+    c.get("model", {}).pop("backbone", None)
+    for section in ("eval", "tracking", "registry"):
+        c.pop(section, None)
     return config_hash(c)
 
 

@@ -27,6 +27,7 @@ track = []                    # kept so old commands still work; mlflow is now a
 hub = ["huggingface_hub>=0.25", "safetensors>=0.4"]
 dashboard = ["streamlit>=1.40"]
 notebook = ["jupyterlab>=4", "matplotlib>=3.8"]   # notebooks/ (data checks)
+cloud = ["nvidia-ml-py>=12"]          # NVIDIA GPU metrics in MLflow (cloud jobs; see cloud/README.md)
 serve = []                    # kept so old commands still work; serving is `mlflow models serve`
 dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3.8"]
 
@@ -42,6 +43,8 @@ da-publish = "deepaffinity.hub:main"
 da-export-model = "deepaffinity.serving.pyfunc:main"
 da-new = "deepaffinity.experiment:new"
 da-archive = "deepaffinity.experiment:archive_main"
+da-cloud = "deepaffinity.cloud.launch:main"
+da-cloud-entry = "deepaffinity.cloud.entry:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/deepaffinity"]
