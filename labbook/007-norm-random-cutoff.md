@@ -1,6 +1,6 @@
 # 007: Random-cutoff split (same length as 006)
 
-- **Date:** prepared 2026-12-09, trained and evaluated 2026-12-09 (about 6 h of training)
+- **Date:** prepared 2026-12-09, trained and evaluated 2026-12-09 (6.3 h of training on the M4 Pro, 4.5 s/step)
 - **Question:** evaluated on users it never trained on, at cutoffs placed at their own purchase
   times, how does DeepAffinity compare with the heuristics, with nothing else changed vs 006?
 - **Hypothesis:** with per-user cutoffs the 24h horizon works as intended, so `h0_w7d` and
@@ -55,7 +55,7 @@ Adopted b in `configs/fashion_5core_rndcutoff.yaml` (`model.gradient_checkpointi
 Gradient checkpointing ON stores only each layer's input during the forward pass and recomputes
 everything inside the layer (Q/K/V, attention, the 1,536-wide MLP activations, ...) during the
 backward pass: little memory, one extra forward pass of compute. OFF (PyTorch's default) stores
-every intermediate of every layer: ~3x the memory here, no recomputation. Same gradients either way. 007 (5,000 steps) ~6.2 h instead of ~8.4 h.
+every intermediate of every layer: ~3x the memory here, no recomputation. Same gradients either way. 007 (5,000 steps) ~6.2 h instead of ~8.4 h; actual 6.3 h (4.5 s/step), as predicted.
 c is slower despite fewer, larger micro-batches: at 44 GB the Mac starts swapping.
 Token batching (009) is compared in the [figure](figures/training-speed-2026-12-09.png).
 
