@@ -108,6 +108,38 @@ Evaluated 2026-12-09 on the 10,000 held-out users (`v3-rndcutoff` eval set), che
    stronger on this set (brand 0.50 vs 0.38); not yet checked why (candidates: per-user cutoffs
    leave longer histories before the target, different users, normalizer v3).
 
+### 006 vs 007 on a shared eval set
+
+Neither model's own eval set is fair to the other (006 trained on 007's held-out users before
+2018-07-01; 007 trained on the post-2018-07-01 purchases 006 is scored on), so
+`configs/compare_006_007.yaml` builds data version `v3-rndcutoff-after2018`: 007's held-out
+users, random cutoffs on or after 2018-07-01. Neither model saw any target. 1,942 users,
+~1,140 examples per aspect at `h24h_w7d` (1,053 brand, 1,344 size, 1,031 color).
+
+```
+da-evaluate configs/compare_006_007.yaml checkpoint=checkpoints/fashion-smollm2-135m_norm/final eval.output_dir=outputs/eval/compare/006
+da-evaluate configs/compare_006_007.yaml checkpoint=checkpoints/fashion-smollm2-135m_v3_rndcutoff/final eval.output_dir=outputs/eval/compare/007
+```
+
+| `h24h_w7d` | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | **0.352** | 0.213 | **0.252** | **0.272** |
+| PMCV | 0.042 | 0.208 | 0.096 | 0.116 |
+| MRV | 0.039 | 0.211 | 0.098 | 0.116 |
+| DeepAffinity 006 (temporal split) | 0.120 | **0.233** | 0.219 | 0.191 |
+| DeepAffinity 007 (random cutoff) | 0.138 | 0.219 | 0.221 | 0.193 |
+
+Mean F1 across all six policies: 006 0.190-0.194, 007 0.192-0.194.
+
+- **The split does not change model quality**: 0.191 vs 0.193, well inside the noise at
+  ~1,100 examples per aspect (standard error about 0.012 per aspect). 007 is slightly better on
+  brand (+0.018), 006 on size (+0.014), color is equal. The random-cutoff split is worth keeping
+  for its larger, cleaner eval set, not for a better model.
+- 006 had trained on these users' pre-2018 histories and gains nothing from it.
+- **MCV's brand score depends on where the cutoff falls**: 0.352 here (cutoffs after
+  2018-07-01) vs 0.504 on 007's own set (cutoffs anywhere in a history). Random cutoffs earlier
+  in a history seem to favour repeat-brand purchases; not investigated further.
+
 **Next:** 008 (one full epoch) tests whether more training closes the brand gap. If it
 does not, the model needs a way to point at values in the user's history (for example
 history-value features, as the paper's ranker uses, or a copy mechanism), not just more steps.

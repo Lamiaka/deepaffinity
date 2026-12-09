@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -63,6 +64,43 @@ def _image_tag(git: dict, allow_dirty: bool) -> str:
     return git["sha"][:12]
 
 
+# what the training image is built from (cloud/Dockerfile.train); other files never reach it
+IMAGE_INPUTS = [
+    "pyproject.toml",
+    "uv.lock",
+    "README.md",
+    "src",
+    "configs",
+    "cloud/Dockerfile.train",
+]
+
+
+def _reusable_tag(sha: str, backend, max_commits: int = 50) -> str | None:
+    """Newest built image whose commit differs from `sha` only outside IMAGE_INPUTS
+    (docs, lab book, results...), so a docs-only commit does not need a rebuild."""
+    try:
+        commits = subprocess.run(
+            ["git", "rev-list", f"--max-count={max_commits}", sha],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    for c in commits[1:]:
+        same = (
+            subprocess.run(
+                ["git", "diff", "--quiet", c, sha, "--", *IMAGE_INPUTS], capture_output=True
+            ).returncode
+            == 0
+        )
+        if not same:
+            return None  # image inputs changed at or after this commit: older ones differ too
+        if backend.image_exists(c[:12]):
+            return c[:12]
+    return None
+
+
 # ---- commands ----------------------------------------------------------------------------------
 def cmd_build(a, backend) -> None:
     git = git_info()
@@ -87,6 +125,13 @@ def _submit(a, backend, config: str) -> dict:
     cfg = load_config(config, a.overrides)
     git = git_info()
     tag = a.tag or _image_tag(git, a.allow_dirty)
+    if not a.tag and not backend.image_exists(tag):
+        reuse = _reusable_tag(git["sha"], backend)
+        if reuse:
+            print(
+                f"no image for {tag}; reusing {reuse} (only files outside the image changed since)"
+            )
+            tag = reuse
     if not backend.image_exists(tag):
         raise SystemExit(
             f"no training image tagged {tag}: run `da-cloud build` (images are tagged with the "

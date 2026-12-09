@@ -23,6 +23,11 @@ Other policies give the same picture (DeepAffinity 0.199 to 0.207, MCV 0.363 to 
 `h0_w7d` and `h24h_w7d` are practically the same set (day-resolution timestamps, see the lab
 book). DeepAffinity beats PMCV/MRV but trails MCV, almost entirely on brand.
 
+**006 vs 007 on a shared eval set** (`configs/compare_006_007.yaml`: 007's held-out users,
+cutoffs after 2018-07-01, ~1,140 examples per aspect; neither model saw the targets):
+DeepAffinity 006 0.120 / 0.233 / 0.219, mean 0.191; 007 0.138 / 0.219 / 0.221, mean 0.193;
+MCV 0.272. No real difference: the split changes the evaluation, not the model.
+
 ## Run 006: canonical aspect values (champion of `deepaffinity-fashion_5core`)
 
 2026-12-09, lab book [006](../labbook/006-value-normalisation.md), evidence
