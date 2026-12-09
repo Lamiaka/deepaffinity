@@ -1,6 +1,6 @@
 # 007: Random-cutoff split (same length as 006)
 
-- **Date:** prepared 2026-12-09, run overnight 2026-12-09/10 (about 6 h of training)
+- **Date:** prepared 2026-12-09, trained and evaluated 2026-12-09 (about 6 h of training)
 - **Question:** evaluated on users it never trained on, at cutoffs placed at their own purchase
   times, how does DeepAffinity compare with the heuristics, with nothing else changed vs 006?
 - **Hypothesis:** with per-user cutoffs the 24h horizon works as intended, so `h0_w7d` and
@@ -61,4 +61,54 @@ Token batching (009) is compared in the [figure](figures/training-speed-2026-12-
 
 ## Result
 
-To run.
+Evaluated 2026-12-09 on the 10,000 held-out users (`v3-rndcutoff` eval set), checkpoint
+`checkpoints/fashion-smollm2-135m_v3_rndcutoff/final`. Micro-F1, gold `<unk>` excluded.
+
+**`h24h_w7d` (paper setting), per aspect** (~6,400 examples per aspect: 5,688 brand,
+7,268 size, 6,122 color)
+
+| Model | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | **0.504** | **0.222** | **0.371** | **0.366** |
+| PMCV | 0.136 | 0.196 | 0.131 | 0.154 |
+| MRV | 0.138 | 0.195 | 0.127 | 0.153 |
+| DeepAffinity | 0.142 | 0.205 | 0.275 | 0.207 |
+| DeepAffinity-abstain | 0.091 | 0.208 | 0.105 | 0.135 |
+
+**Mean F1 across the target-policy grid**
+
+| Policy | Examples per aspect | MCV | PMCV | MRV | DeepAffinity | DeepAffinity-abstain |
+|---|---|---|---|---|---|---|
+| `h0_w7d` | ~6,350 | 0.366 | 0.154 | 0.153 | 0.207 | 0.135 |
+| `h24h_w7d` (paper) | ~6,360 | 0.366 | 0.154 | 0.153 | 0.207 | 0.135 |
+| `h7d_w7d` | ~6,100 | 0.365 | 0.153 | 0.152 | 0.207 | 0.136 |
+| `h30d_w30d` | ~5,570 | 0.363 | 0.152 | 0.151 | 0.205 | 0.133 |
+| `h24h_w7d_all` | ~10,200 | 0.370 | 0.153 | 0.152 | 0.199 | 0.130 |
+| `h24h_any` | ~7,360 | 0.364 | 0.157 | 0.156 | 0.207 | 0.134 |
+
+**Findings**
+
+1. **The eval set is now big enough to trust.** ~6,000 examples per aspect instead of ~100
+   (004/006), so the standard error of an F1 near 0.2 is about 0.005 instead of about 0.04.
+   Differences of 0.01-0.02 between models are now real; on 004/006's sets they were noise.
+2. **DeepAffinity beats the personal heuristics PMCV and MRV** (0.207 vs 0.154 mean), mostly
+   on color (0.275 vs 0.13), **but is far behind MCV** (0.366). The gap is almost all brand:
+   MCV 0.504 vs 0.142. Half of the time the next purchase's brand is the brand the user bought
+   most often, and the model, which predicts brand as a classification over the whole brand
+   vocabulary, has not learned to copy it from the history after 0.32 epoch. Size is close
+   (0.205 vs 0.222).
+3. **The hypothesis that `h0_w7d` and `h24h_w7d` now differ is refuted**: the two sets are
+   almost identical (6,354 vs 6,359 examples, same scores). Likely cause: Amazon 2018 review
+   timestamps have day resolution, so the first purchase after a cutoff placed at a purchase
+   is at least a day later anyway, and a 24 h gap removes almost nothing. On this data the
+   horizon only starts to matter at 7 days. To confirm: share of `events.ts` divisible by 86,400.
+4. Committing still beats abstaining (0.207 vs 0.135): the `<unk>` rule from 005 holds.
+5. Not comparable with 006's 0.182 (different users, cutoffs, normalizer); compare the gap to
+   MCV on each set: 006 0.182 vs 0.265 (69% of MCV), 007 0.207 vs 0.366 (57%). MCV is much
+   stronger on this set (brand 0.50 vs 0.38); not yet checked why (candidates: per-user cutoffs
+   leave longer histories before the target, different users, normalizer v3).
+
+**Next:** 008 (one full epoch) tests whether more training closes the brand gap. If it
+does not, the model needs a way to point at values in the user's history (for example
+history-value features, as the paper's ranker uses, or a copy mechanism), not just more steps.
+

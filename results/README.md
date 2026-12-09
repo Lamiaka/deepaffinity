@@ -3,7 +3,27 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
-## Run 006: canonical aspect values (current champion)
+## Run 007: random-cutoff split
+
+2026-12-09, lab book [007](../labbook/007-norm-random-cutoff.md). Same model and training length
+as 006 (5,000 steps x 16 histories), new data version `v3-rndcutoff`: 10% of users held out,
+one random cutoff each; 10,000 eval users, ~6,400 examples per aspect. Registry:
+`deepaffinity-fashion_5core-rndcutoff` (its own name: 006 trained on these eval users).
+Not comparable with 004/006 numbers (different eval set).
+
+| Model, `h24h_w7d` | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | **0.504** | **0.222** | **0.371** | **0.366** |
+| PMCV | 0.136 | 0.196 | 0.131 | 0.154 |
+| MRV | 0.138 | 0.195 | 0.127 | 0.153 |
+| DeepAffinity | 0.142 | 0.205 | 0.275 | 0.207 |
+| DeepAffinity-abstain | 0.091 | 0.208 | 0.105 | 0.135 |
+
+Other policies give the same picture (DeepAffinity 0.199 to 0.207, MCV 0.363 to 0.370);
+`h0_w7d` and `h24h_w7d` are practically the same set (day-resolution timestamps, see the lab
+book). DeepAffinity beats PMCV/MRV but trails MCV, almost entirely on brand.
+
+## Run 006: canonical aspect values (champion of `deepaffinity-fashion_5core`)
 
 2026-12-09, lab book [006](../labbook/006-value-normalisation.md), evidence
 [2026-12-09_fashion-smollm2-135m_norm/](2026-12-09_fashion-smollm2-135m_norm/). Same data,

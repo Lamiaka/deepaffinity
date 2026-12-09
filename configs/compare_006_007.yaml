@@ -1,0 +1,16 @@
+# Eval-only data version to compare 006 and 007 head to head (lab book 007, "006 vs 007").
+# Neither existing eval set is fair to both: 006 trained on 007's held-out users (all of their
+# events before 2018-07-01), and 007 trained on 90% of users' full histories, including the
+# post-2018-07-01 purchases that 006's eval set uses as targets.
+# This set: 007's held-out users (same seed and eval_user_frac, so the same users) evaluated at
+# random cutoffs ON OR AFTER 006's split date. 007 never saw these users; 006 saw only their
+# events before 2018-07-01, so neither saw the targets.
+# Not for training (no run of its own); the train stage is built only for the frozen vocabulary.
+base: fashion_5core_rndcutoff.yaml
+run_name: compare-006-007
+data:
+  version: v3-rndcutoff-after2018
+  split:
+    max_cutoff_ts: 1530403200   # 2018-07-01, data.split_ts of 004/006
+registry:
+  enabled: false

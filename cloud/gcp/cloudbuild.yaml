@@ -1,9 +1,19 @@
 # Cloud Build: build cloud/Dockerfile.train and push it to Artifact Registry.
 # Run through `da-cloud build`, which fills in the substitutions from configs/env/gcp.yaml + git.
+# Speed: each build starts on a fresh machine with no Docker cache, so it first pulls the last
+# image and reuses its layers (--cache-from). The dependency layer (torch + CUDA, several GB)
+# only changes with pyproject.toml / uv.lock / README.md, so code-only builds skip it.
 steps:
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: ["-c", "docker pull ${_IMAGE}:latest || true"]
   - name: gcr.io/cloud-builders/docker
     args:
       - build
+      - --cache-from
+      - ${_IMAGE}:latest
+      - --build-arg
+      - BUILDKIT_INLINE_CACHE=1   # store cache metadata in the image so the next build can reuse it
       - -f
       - cloud/Dockerfile.train
       - -t

@@ -1,0 +1,12 @@
+{
+ "run_name": "fashion-smollm2-135m_v3_rndcutoff",
+ "archived": "2026-12-09T22:39:38",
+ "checkpoint": "checkpoints/fashion-smollm2-135m_v3_rndcutoff/final",
+ "data": "data/processed/fashion_5core/v3-rndcutoff",
+ "git_sha": "404e1750eda96c3a887f86e99377acce457d98da",
+ "mlflow_run_id": "20b6d0574b5943939d288d98e93c5c86",
+ "registry": {
+  "name": "deepaffinity-fashion_5core-rndcutoff",
+  "version": "1"
+ }
+}
