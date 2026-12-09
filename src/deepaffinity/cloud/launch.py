@@ -87,6 +87,11 @@ def _submit(a, backend, config: str) -> dict:
     cfg = load_config(config, a.overrides)
     git = git_info()
     tag = a.tag or _image_tag(git, a.allow_dirty)
+    if not backend.image_exists(tag):
+        raise SystemExit(
+            f"no training image tagged {tag}: run `da-cloud build` (images are tagged with the "
+            "commit they were built from), or pass --tag <an existing tag>"
+        )
     job = JobRequest(
         config=config,
         run_name=a.run_name or cfg.run_name,

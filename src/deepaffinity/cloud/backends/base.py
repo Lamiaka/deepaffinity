@@ -28,7 +28,10 @@ class JobRequest:
 def run_cmd(cmd: list[str], capture: bool = False) -> str:
     """Default command runner (tests swap in a fake)."""
     print("$ " + " ".join(cmd))
-    out = subprocess.run(cmd, check=True, text=True, capture_output=capture)
+    out = subprocess.run(cmd, text=True, capture_output=capture)
+    if out.returncode != 0:
+        detail = (out.stderr or "").strip() if capture else "see the output above"
+        raise SystemExit(f"command failed (exit {out.returncode}): {cmd[0]} {cmd[1]}\n{detail}")
     return out.stdout if capture else ""
 
 
@@ -54,6 +57,10 @@ class Backend(ABC):
 
     @abstractmethod
     def logs(self, job_id: str) -> None: ...
+
+    def image_exists(self, tag: str) -> bool:
+        """Whether the training image with this tag was built (backends may override)."""
+        return True
 
     @abstractmethod
     def pull_run(self, run_name: str, dest: Path) -> Path:

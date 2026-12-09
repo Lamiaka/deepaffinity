@@ -198,3 +198,20 @@ def test_build_refuses_uncommitted_changes(monkeypatch):
     monkeypatch.setattr(launch, "git_info", lambda: {"sha": "abc", "dirty": True})
     with pytest.raises(SystemExit, match="uncommitted"):
         launch.main(["build"])
+
+
+def test_train_refuses_missing_image(monkeypatch):
+    calls = []
+
+    def fake(cmd, capture=False):
+        calls.append(cmd)
+        if cmd[:4] == ["gcloud", "artifacts", "docker", "images"]:
+            raise SystemExit("command failed (exit 1): gcloud artifacts\nNOT_FOUND")
+        return ""
+
+    monkeypatch.setattr(launch, "get_backend", lambda p, env: GCPBackend(ENV, fake))
+    monkeypatch.setattr(launch, "load_env", lambda p, e: ENV)
+    monkeypatch.setattr(launch, "git_info", lambda: {"sha": "abc123def4567890", "dirty": False})
+    with pytest.raises(SystemExit, match="no training image tagged abc123def456"):
+        launch.main(["train", SMOKE])
+    assert not any(c[:3] == ["gcloud", "ai", "custom-jobs"] for c in calls)

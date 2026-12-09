@@ -150,6 +150,24 @@ class GCPBackend(Backend):
     def logs(self, job_id: str) -> None:
         self.run(["gcloud", "ai", "custom-jobs", "stream-logs", job_id, *self._base])
 
+    def image_exists(self, tag: str) -> bool:
+        try:
+            self.run(
+                [
+                    "gcloud",
+                    "artifacts",
+                    "docker",
+                    "images",
+                    "describe",
+                    f"{self.env.image}:{tag}",
+                    "--format=value(image_summary.digest)",
+                ],
+                capture=True,
+            )
+        except SystemExit:
+            return False
+        return True
+
     def console_url(self, job_id: str) -> str:
         jid = job_id.rsplit("/", 1)[-1]
         return (
