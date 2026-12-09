@@ -96,6 +96,26 @@ def run_job(
     return final
 
 
+def gpu_report() -> None:
+    """Print what the job sees of the GPU, so driver problems show up in the first log lines."""
+    import shutil
+    import subprocess
+
+    import torch
+
+    if shutil.which("nvidia-smi"):
+        out = subprocess.run(["nvidia-smi"], capture_output=True, text=True)
+        print(out.stdout or out.stderr, flush=True)
+    else:
+        print("[entry] nvidia-smi not found (no driver mounted at /usr/local/nvidia?)", flush=True)
+    cuda = torch.cuda.is_available()
+    print(
+        f"[entry] torch {torch.__version__}, built for CUDA {torch.version.cuda}, "
+        f"cuda available: {cuda}" + (f", device: {torch.cuda.get_device_name(0)}" if cuda else ""),
+        flush=True,
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     overrides: list[str] = []
@@ -110,6 +130,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--evaluate", action="store_true")
     p.add_argument("--sync-minutes", type=float, default=10)
     a = p.parse_args(argv)
+    gpu_report()
     run_job(
         a.config,
         a.run_name,

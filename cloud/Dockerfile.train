@@ -17,7 +17,13 @@ RUN uv sync --frozen --no-dev --no-install-project --extra cloud --extra hub
 COPY src ./src
 COPY configs ./configs
 RUN uv sync --frozen --no-dev --extra cloud --extra hub
-ENV PATH=/srv/.venv/bin:$PATH
+ENV PATH=/srv/.venv/bin:/usr/local/nvidia/bin:$PATH
+
+# GPU driver: Vertex AI (GKE underneath) mounts the host's NVIDIA driver at /usr/local/nvidia
+# but, unlike nvidia/cuda base images, python:slim never puts it on the library path, so torch
+# reports "Found no NVIDIA driver". The CUDA runtime itself comes with the torch wheel.
+ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib \
+    NVIDIA_VISIBLE_DEVICES=all NVIDIA_DRIVER_CAPABILITIES=compute,utility
 
 # lineage inside the job: no .git in the image, so the commit comes in as build args
 ARG GIT_SHA=unknown
