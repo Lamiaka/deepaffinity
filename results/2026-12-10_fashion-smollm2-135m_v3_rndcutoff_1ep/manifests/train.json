@@ -1,0 +1,61 @@
+{
+ "stage": "train",
+ "created": "2026-12-09T10:34:05",
+ "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+ "aspects": [
+  "brand",
+  "size",
+  "color"
+ ],
+ "normalizer": "v3",
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "policy": {
+  "name": "h24h",
+  "horizon_hours": 24,
+  "window_days": null,
+  "selection": "first",
+  "min_history": 1
+ },
+ "text_format": {
+  "structured": true,
+  "max_length": 1024
+ },
+ "tokenizer": "models/SmolLM2-135M",
+ "tokenizer_fingerprint": "3d7b7bfee917caeb",
+ "common_created": "2026-12-09T10:30:56",
+ "config": "8411afa52ebc",
+ "labels_config": "e745fc77b655",
+ "stats": {
+  "users": 252585,
+  "labels": 3666628,
+  "labels_unk": 684120,
+  "unk_rate": 0.1865801493906663,
+  "train_users_total": 270388,
+  "eval_users_excluded": 29612,
+  "users_truncated": 47053,
+  "label_sizes": {
+   "brand": 3939,
+   "size": 1241,
+   "color": 2133
+  },
+  "categories": 10000
+ },
+ "files": {
+  "shards.parquet": {
+   "sha256": "dcdd75ae07a1d3331a479dc818ce48dd82a239164cbc8112b3a1e4d55609949f",
+   "bytes": 221975115,
+   "mtime_ns": 1796808845360562946
+  },
+  "labels.json": {
+   "sha256": "f368da432da90edb240cc5724d570469cc8168e72e5fa93f329536f25ee1eb7c",
+   "bytes": 2157165,
+   "mtime_ns": 1796808845373284982
+  }
+ }
+}

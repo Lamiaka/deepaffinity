@@ -1,0 +1,422 @@
+{
+ "lineage_version": 1,
+ "stage": "eval",
+ "created": "2026-12-10T20:04:19",
+ "run_name": "fashion-smollm2-135m_v3_rndcutoff_1ep",
+ "git": {
+  "sha": "110eca996f767fd6268439c40a663e248b8119d2",
+  "branch": "main",
+  "dirty": false,
+  "remote": "https://github.com/Lamiaka/deepaffinity.git"
+ },
+ "config_hash": "6b383ccf5236",
+ "data": {
+  "root": "data/processed/fashion_5core/v3-rndcutoff",
+  "common": {
+   "manifest": {
+    "stage": "common",
+    "created": "2026-12-09T10:30:56",
+    "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+    "data_config": "b3b4050d4f2a",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "stats": {
+     "source": {
+      "reviews_read": 11285464,
+      "reviews_without_metadata": 0,
+      "variant_copies_collapsed": 1352499,
+      "aspects_dropped_conflicting_copies": 57860,
+      "purchases": 9932965
+     },
+     "users": 300000,
+     "events": 2374004,
+     "events_before_train_limit": 2374004,
+     "ts_min": 1053907200,
+     "ts_max": 1538524800,
+     "aspect_coverage": {
+      "brand": 0.5817117410080185,
+      "size": 0.7216007218184973,
+      "color": 0.7959653816927015
+     },
+     "warnings": []
+    }
+   },
+   "files": {
+    "events.parquet": {
+     "sha256": "55a6fb3833a8b2be6872d97554cf89abc5c6aa0e7a03b0b18cf2c15e1ee12baa",
+     "bytes": 346150539
+    }
+   }
+  },
+  "train": {
+   "manifest": {
+    "stage": "train",
+    "created": "2026-12-09T10:34:05",
+    "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "policy": {
+     "name": "h24h",
+     "horizon_hours": 24,
+     "window_days": null,
+     "selection": "first",
+     "min_history": 1
+    },
+    "text_format": {
+     "structured": true,
+     "max_length": 1024
+    },
+    "tokenizer": "models/SmolLM2-135M",
+    "tokenizer_fingerprint": "3d7b7bfee917caeb",
+    "common_created": "2026-12-09T10:30:56",
+    "config": "8411afa52ebc",
+    "labels_config": "e745fc77b655",
+    "stats": {
+     "users": 252585,
+     "labels": 3666628,
+     "labels_unk": 684120,
+     "unk_rate": 0.1865801493906663,
+     "train_users_total": 270388,
+     "eval_users_excluded": 29612,
+     "users_truncated": 47053,
+     "label_sizes": {
+      "brand": 3939,
+      "size": 1241,
+      "color": 2133
+     },
+     "categories": 10000
+    }
+   },
+   "files": {
+    "shards.parquet": {
+     "sha256": "dcdd75ae07a1d3331a479dc818ce48dd82a239164cbc8112b3a1e4d55609949f",
+     "bytes": 221975115
+    },
+    "labels.json": {
+     "sha256": "f368da432da90edb240cc5724d570469cc8168e72e5fa93f329536f25ee1eb7c",
+     "bytes": 2157165
+    }
+   }
+  },
+  "eval": {
+   "manifest": {
+    "stage": "eval_users",
+    "created": "2026-12-09T10:34:17",
+    "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+    "users": 10000,
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    }
+   },
+   "files": {
+    "users.parquet": {
+     "sha256": "75407cd07221b8412153f529eeaa0c43befc73efdc9cb55d79ef5a59a9a6b993",
+     "bytes": 182268
+    }
+   },
+   "policies": {
+    "h24h_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:17",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h24h_w7d",
+       "horizon_hours": 24,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 23402,
+       "users_with_target": 9827,
+       "user_coverage": 0.9827,
+       "gold_unk": 4324,
+       "gold_unk_rate": 0.18477053243312538,
+       "per_aspect": {
+        "color": 8694,
+        "size": 7945,
+        "brand": 6763
+       },
+       "users_window_past_data_end": 7
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "ece9fa2d5ffdb7a665bd977bed556b13eb7402b4fae65c3500a7b5b2aa672083",
+       "bytes": 1318978
+      }
+     }
+    },
+    "h0_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:17",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h0_w7d",
+       "horizon_hours": 0,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 23381,
+       "users_with_target": 9825,
+       "user_coverage": 0.9825,
+       "gold_unk": 4319,
+       "gold_unk_rate": 0.18472263803943373,
+       "per_aspect": {
+        "color": 8688,
+        "size": 7939,
+        "brand": 6754
+       },
+       "users_window_past_data_end": 6
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "567d97604f66eac4bb0397cc10cd20e43067b9b8a77e8f3bace9132f546bf10b",
+       "bytes": 1315065
+      }
+     }
+    },
+    "h7d_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:18",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h7d_w7d",
+       "horizon_hours": 168,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 22432,
+       "users_with_target": 9400,
+       "user_coverage": 0.94,
+       "gold_unk": 4145,
+       "gold_unk_rate": 0.18478067047075605,
+       "per_aspect": {
+        "color": 8339,
+        "size": 7619,
+        "brand": 6474
+       },
+       "users_window_past_data_end": 11
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "fb6b0c24d5aa5466d80e9ba0225e7122dfce64c767ff93b1281a34b7265cd83a",
+       "bytes": 1254354
+      }
+     }
+    },
+    "h30d_w30d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:18",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h30d_w30d",
+       "horizon_hours": 720,
+       "window_days": 30,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 20551,
+       "users_with_target": 8395,
+       "user_coverage": 0.8395,
+       "gold_unk": 3833,
+       "gold_unk_rate": 0.1865116052746825,
+       "per_aspect": {
+        "color": 7568,
+        "size": 7002,
+        "brand": 5981
+       },
+       "users_window_past_data_end": 92
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "c1b0d6789a29245e75d8b16b13548c03844b8d8635dbc22fe8f2e18b7f4d7b92",
+       "bytes": 1136046
+      }
+     }
+    },
+    "h24h_w7d_all": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:18",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h24h_w7d_all",
+       "horizon_hours": 24,
+       "window_days": 7,
+       "selection": "all",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 37773,
+       "users_with_target": 9827,
+       "user_coverage": 0.9827,
+       "gold_unk": 7182,
+       "gold_unk_rate": 0.19013581129378126,
+       "per_aspect": {
+        "color": 14441,
+        "size": 12998,
+        "brand": 10334
+       },
+       "users_window_past_data_end": 7
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "092d179f6ee4f3fe094b0386a57a5d8c849933bd4b6d308539ac86f0baab1b23",
+       "bytes": 2094834
+      }
+     }
+    },
+    "h24h_any": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-09T10:34:18",
+      "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+      "policy": {
+       "name": "h24h_any",
+       "horizon_hours": 24,
+       "window_days": null,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v3-rndcutoff/train/labels.json",
+      "train_created": "2026-12-09T10:34:05",
+      "stats": {
+       "examples": 27011,
+       "users_with_target": 9945,
+       "user_coverage": 0.9945,
+       "gold_unk": 4920,
+       "gold_unk_rate": 0.18214801377216688,
+       "per_aspect": {
+        "color": 9522,
+        "size": 9111,
+        "brand": 8378
+       },
+       "users_window_past_data_end": 0
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "008db4a595014ed1093ecb9d55968209a66b9e7efb3af98b5fac1bf447515a2f",
+       "bytes": 1639982
+      }
+     }
+    }
+   }
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "deepaffinity": "0.1.0",
+  "torch": "2.15.0",
+  "transformers": "5.26.0",
+  "tokenizers": "0.23.3",
+  "mlflow": "3.18.0",
+  "mlflow-skinny": "3.18.0"
+ },
+ "mlflow_run_id": "80ac01aecf194ee380b820870d9ae104",
+ "eval_set_id": "7a126b7be10f",
+ "checkpoint": {
+  "path": "checkpoints/fashion-smollm2-135m_v3_rndcutoff_1ep/final",
+  "heads_sha256": "c52e2f3db4929a1e8b9b318bae845ccc7060528b56868bbfc8ebe5a74448631e",
+  "train_run_id": "03501a29060243899ee1c34c3c457ba0",
+  "train_git_sha": "110eca996f767fd6268439c40a663e248b8119d2",
+  "train_config_hash": "4faf3f688048",
+  "train_data_root": "data/processed/fashion_5core/v3-rndcutoff",
+  "registry": {
+   "name": "deepaffinity-fashion_5core-rndcutoff",
+   "version": "2"
+  }
+ }
+}

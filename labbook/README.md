@@ -14,7 +14,7 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 005 | `<unk>` decision rule: abstain vs commit | done | 0.119 to 0.185 (v1 set) | [005](005-unk-decision-rule.md) |
 | 006 | Canonical aspect values (normalizer v2) | done, champion | **0.182** (v2 set; 004 on v2: 0.161; MCV 0.265) | [006](006-value-normalisation.md) |
 | 007 | Random-cutoff split (same length as 006) | done, champion (own registry) | **0.207** (v3-rndcutoff set; MCV 0.366) | [007](007-norm-random-cutoff.md) |
-| 008 | One full epoch (on 007's data) | to run | pending | [008](008-full-epoch.md) |
+| 008 | One full epoch (on 007's data) | done (gate vs 007 pending) | **0.260** (v3-rndcutoff set; 007: 0.207; MCV 0.366) | [008](008-full-epoch.md) |
 | 009 | Fixed-token batching (4,096 tokens per micro-batch) | to run | pending | [009](009-token-batching.md) |
 
 Mean F1 is only comparable **within one eval set**. A new data version (normalizer, split, eval
@@ -32,9 +32,9 @@ System and architecture work that is not an experiment lives in [`engineering/`]
 
 ## Next steps
 
-1. Run 008 and 009 (epoch length, token batching: one change each). 007 showed the gap to MCV
-   is mostly brand (0.142 vs 0.504): if 008 does not close it, add a way to use the values in the
-   user's history (history-value features or a copy mechanism).
+1. 008 (one epoch) lifted mean F1 0.207 → 0.260 and size above MCV; brand still 0.222 vs MCV 0.504.
+   Next: 009 (token batching, faster epochs), a validation loss before training past one epoch,
+   and a GBDT candidate-ranker baseline (010) to measure how much history counts explain.
 2. Add a validation loss (held-out training users) to tell under-fitting from over-fitting.
 3. `max_length` at the p99 history length (notebook "Choosing `max_length`" table), with token batching.
 4. Try a larger `model.category_dim` (for example 256).

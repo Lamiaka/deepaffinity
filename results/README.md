@@ -3,6 +3,24 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
+## Run 008: one full epoch
+
+2026-12-10, lab book [008](../labbook/008-full-epoch.md). 007's config and data, trained for one
+full epoch (15.8k steps x 16 histories, ~19.5 h on the M4 Pro) instead of 0.32 epoch. Same eval
+set as 007, so directly comparable.
+
+| Model, `h24h_w7d` | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | **0.504** | 0.222 | **0.371** | **0.366** |
+| PMCV | 0.136 | 0.196 | 0.131 | 0.154 |
+| MRV | 0.138 | 0.195 | 0.127 | 0.153 |
+| DeepAffinity 007 (0.32 epoch) | 0.142 | 0.205 | 0.275 | 0.207 |
+| DeepAffinity 008 (1 epoch) | 0.222 | **0.272** | 0.285 | 0.260 |
+| DeepAffinity-abstain 008 | 0.185 | 0.272 | 0.162 | 0.206 |
+
++0.053 mean F1 from training longer, consistent across all policies (0.249 to 0.260).
+DeepAffinity now beats every baseline on size; brand and color remain below MCV.
+
 ## Run 007: random-cutoff split
 
 2026-12-09, lab book [007](../labbook/007-norm-random-cutoff.md). Same model and training length

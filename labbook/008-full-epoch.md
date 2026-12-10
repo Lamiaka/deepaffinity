@@ -1,6 +1,6 @@
 # 008: One full epoch
 
-- **Date:** prepared 2026-12-09, started 2026-12-09 23:05 on the M4 Pro (about 20 h of training)
+- **Date:** trained 2026-12-09 23:05 to 2026-12-10 18:35 on the M4 Pro (about 19.5 h), evaluated 2026-12-10
 - **Question:** does training on every history once (instead of 0.32 epoch) let DeepAffinity
   learn the category signal it missed so far (color collapsed to `black`, brand far below MCV)?
 - **Hypothesis:** with a full epoch the category embeddings get trained, so color and brand
@@ -35,4 +35,48 @@ da-archive configs/fashion_5core_rndcutoff_1ep.yaml
 
 ## Result
 
-To run.
+Same eval set as 007 (10,000 held-out users, ~6,400 examples per aspect at `h24h_w7d`), so the
+numbers compare directly. Micro-F1, gold `<unk>` excluded. Baselines are unchanged from 007.
+
+**`h24h_w7d` (paper setting), 007 → 008**
+
+| Model | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | **0.504** | 0.222 | **0.371** | **0.366** |
+| PMCV | 0.136 | 0.196 | 0.131 | 0.154 |
+| MRV | 0.138 | 0.195 | 0.127 | 0.153 |
+| DeepAffinity | 0.142 → 0.222 | 0.205 → **0.272** | 0.275 → 0.285 | 0.207 → 0.260 |
+| DeepAffinity-abstain | 0.091 → 0.185 | 0.208 → 0.272 | 0.105 → 0.162 | 0.135 → 0.206 |
+
+**Mean F1 across the target-policy grid, DeepAffinity 007 → 008** (MCV for reference)
+
+| Policy | 007 | 008 | MCV |
+|---|---|---|---|
+| `h0_w7d` | 0.207 | 0.260 | 0.366 |
+| `h24h_w7d` (paper) | 0.207 | **0.260** | 0.366 |
+| `h7d_w7d` | 0.207 | 0.259 | 0.365 |
+| `h30d_w30d` | 0.205 | 0.254 | 0.363 |
+| `h24h_w7d_all` | 0.199 | 0.249 | 0.370 |
+| `h24h_any` | 0.207 | 0.258 | 0.364 |
+
+**Findings**
+
+1. **Training length is the biggest lever so far**: 3.2x the steps (0.32 → 1 epoch) gives
+   +0.053 mean F1 (+26% relative), consistently across all six policies. Far beyond the noise
+   (standard error ~0.005 at ~6,400 examples per aspect).
+2. **Size now beats every baseline**, MCV included (0.272 vs 0.222): the first aspect where
+   DeepAffinity wins. Size is personal and category-dependent (shoe size vs dress size), which
+   is what the category embedding plus history can model and MCV cannot.
+3. **Brand improved most (+0.080) but is still far below MCV** (0.222 vs 0.504). The model is
+   learning to repeat brands, slowly. Color barely moved (+0.010) and stays below MCV.
+4. **Abstaining caught up partly** (0.135 → 0.206): the model is less often unsure, so its
+   `<unk>` answers are rarer. Committing is still better.
+5. Gap to MCV: 57% of MCV's mean F1 (007) → 71% (008).
+6. Hypothesis partly confirmed: the gap shrank, but not via color; the distinct-answer count
+   per aspect (collapse check) is still to be looked at in `predictions.parquet`.
+
+**Next:** brand is still climbing, so (a) more epochs would likely help further: needs the
+validation loss first (from epoch 2 the training loss stops being an honest signal); (b) 009
+(token batching) gets this epoch in ~13 h instead of 19.5 h with the same maths; (c) the GBDT
+candidate ranker (proposed 010) shows how much of MCV's brand edge a model that is *handed*
+history counts can capture.
