@@ -1,0 +1,12 @@
+# 010: three epochs (lab book 010). Runs on a cloud L4 (da-cloud), 009 runs on the Mac.
+# The ONE change vs 009 (configs/fashion_5core_rndcutoff_1ep_tok4096.yaml): 3 passes over the
+#   training histories instead of 1 (~31.5k optimizer steps instead of ~10.5k; the cosine
+#   schedule stretches with it). Same data, batching and eval set as 007-009.
+# No validation loss yet: overfitting is judged afterwards by evaluating the bundle saved at the
+#   end of each epoch (save_every = one epoch of steps). Hardware differs from 009 (L4 vs M4 Pro):
+#   quality is comparable, speed is not.
+base: fashion_5core_rndcutoff_1ep_tok4096.yaml
+run_name: fashion-smollm2-135m_v3_rndcutoff_3ep_tok4096
+train:
+  epochs: 3.0
+  save_every: 10513         # one bundle per epoch (10,513 steps per epoch at 4,096 tokens)

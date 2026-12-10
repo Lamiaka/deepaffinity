@@ -15,7 +15,8 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 006 | Canonical aspect values (normalizer v2) | done, champion | **0.182** (v2 set; 004 on v2: 0.161; MCV 0.265) | [006](006-value-normalisation.md) |
 | 007 | Random-cutoff split (same length as 006) | done, champion (own registry) | **0.207** (v3-rndcutoff set; MCV 0.366) | [007](007-norm-random-cutoff.md) |
 | 008 | One full epoch (on 007's data) | done (gate vs 007 pending) | **0.260** (v3-rndcutoff set; 007: 0.207; MCV 0.366) | [008](008-full-epoch.md) |
-| 009 | Fixed-token batching (4,096 tokens per micro-batch) | to run | pending | [009](009-token-batching.md) |
+| 009 | Fixed-token batching (4,096 tokens per micro-batch) | running (Mac) | pending | [009](009-token-batching.md) |
+| 010 | Three epochs (cloud L4) | queued (GCP) | pending | [010](010-three-epochs.md) |
 
 Mean F1 is only comparable **within one eval set**. A new data version (normalizer, split, eval
 users) builds a new eval set, so 004's 0.185 on the v1 set and 006's 0.182 on the v2 set cannot
