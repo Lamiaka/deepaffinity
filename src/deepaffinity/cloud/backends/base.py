@@ -22,6 +22,7 @@ class JobRequest:
     overrides: list[str] = field(default_factory=list)
     evaluate: bool = True
     spot: bool = True
+    flex: bool = False  # queue until GPUs are free (DWS flex-start), not preemptible
     image_tag: str = "latest"
 
 

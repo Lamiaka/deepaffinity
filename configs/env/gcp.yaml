@@ -13,6 +13,7 @@ machine:
   count: 1
 spot: true                           # ~60-70% cheaper, may be preempted (job restarts and resumes)
 timeout_hours: 48
+max_wait_hours: 24                   # `da-cloud train --flex`: how long to queue for a free GPU
 disk_gb: 200                         # local SSD for checkpoints before they sync to the bucket
 sync_minutes: 10                     # how often the job copies MLflow + checkpoints to the bucket
 

@@ -44,6 +44,12 @@ trains and tracks MLflow on the VM's local disk, and copies that disk to `runs/<
 AI (up to six times); the new VM restores `state/` and continues from the last `resume.pt`
 (every 500 steps), in the same MLflow run. Nothing is lost beyond the last resume point.
 
+**"Resources are insufficient in region"** (no free L4 right now): resubmit with `--flex`. The
+job then queues through Vertex AI's Dynamic Workload Scheduler until a GPU is free (up to
+`max_wait_hours`, default 24; waiting costs nothing) and then runs like an on-demand VM, without
+preemption. It counts against the *preemptible* L4 quota. Alternatively, use another region
+(its own L4 quota, and ideally a bucket in that region).
+
 MLflow: each job has its own sqlite store; `da-cloud pull` imports its runs (params, metrics
 incl. GPU system metrics, datasets, artefacts) into your local `mlflow.db`, tagged
 `cloud.source_run_id` and `cloud.job_id`, then registers the model locally. No tracking server

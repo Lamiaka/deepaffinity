@@ -142,7 +142,8 @@ def _submit(a, backend, config: str) -> dict:
         run_name=a.run_name or cfg.run_name,
         overrides=a.overrides,
         evaluate=not a.no_evaluate,
-        spot=False if a.no_spot else bool(backend.env.get("spot", True)),
+        spot=False if (a.no_spot or a.flex) else bool(backend.env.get("spot", True)),
+        flex=a.flex,
         image_tag=tag,
     )
     job_id = backend.submit(job)
@@ -154,6 +155,7 @@ def _submit(a, backend, config: str) -> dict:
         "overrides": a.overrides,
         "image_tag": tag,
         "spot": job.spot,
+        "flex": job.flex,
         "git_sha": git.get("sha"),
         "submitted": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
     }
@@ -249,6 +251,11 @@ def main(argv: list[str] | None = None) -> None:
         t.add_argument("--run-name", default=None)
         t.add_argument(
             "--no-spot", action="store_true", help="on-demand VM (dearer, no preemption)"
+        )
+        t.add_argument(
+            "--flex",
+            action="store_true",
+            help="wait until a GPU is free, then run without preemption (when the region is full)",
         )
         t.add_argument("--no-evaluate", action="store_true")
         t.add_argument("--tag", default=None, help="image tag (default: current commit)")

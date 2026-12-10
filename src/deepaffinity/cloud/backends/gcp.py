@@ -109,10 +109,15 @@ class GCPBackend(Backend):
                 }
             ],
             "scheduling": {
-                "strategy": "SPOT" if job.spot else "STANDARD",
+                "strategy": "FLEX_START" if job.flex else "SPOT" if job.spot else "STANDARD",
                 "timeout": f"{int(float(self.env.get('timeout_hours', 48)) * 3600)}s",
             },
         }
+        if job.flex:
+            # Dynamic Workload Scheduler: the job waits (no cost) until an L4 is free, then runs
+            # like an on-demand VM (not preempted). Uses the *preemptible* GPU quota in name.
+            wait_h = float(self.env.get("max_wait_hours", 24))
+            spec["scheduling"]["maxWaitDuration"] = f"{int(wait_h * 3600)}s"
         if sa := self.env.get("service_account"):
             spec["serviceAccount"] = sa
         return spec

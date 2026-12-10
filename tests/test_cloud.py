@@ -90,6 +90,8 @@ def test_job_spec_for_vertex():
         GCPBackend(ENV).job_spec(JobRequest("c", "r", spot=False))["scheduling"]["strategy"]
         == "STANDARD"
     )
+    flex = GCPBackend(ENV).job_spec(JobRequest("c", "r", flex=True))["scheduling"]
+    assert flex["strategy"] == "FLEX_START" and flex["maxWaitDuration"] == "86400s"
 
 
 def test_env_placeholders_are_refused(tmp_path):
