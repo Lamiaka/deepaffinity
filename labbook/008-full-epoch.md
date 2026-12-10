@@ -1,6 +1,6 @@
 # 008: One full epoch
 
-- **Date:** trained 2026-12-09 23:05 to 2026-12-10 18:35 on the M4 Pro (about 19.5 h), evaluated 2026-12-10
+- **Date:** trained 2026-12-09 23:05 to 2026-12-10 18:35 on the M4 Pro (20.5 h incl. a pause during the day), evaluated 2026-12-10
 - **Question:** does training on every history once (instead of 0.32 epoch) let DeepAffinity
   learn the category signal it missed so far (color collapsed to `black`, brand far below MCV)?
 - **Hypothesis:** with a full epoch the category embeddings get trained, so color and brand
