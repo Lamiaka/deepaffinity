@@ -79,6 +79,19 @@ numbers compare directly. Micro-F1, gold `<unk>` excluded. Baselines are unchang
 6. Hypothesis partly confirmed: the gap shrank, but not via color; the distinct-answer count
    per aspect (collapse check) is still to be looked at in `predictions.parquet`.
 
+**Learning curve** (DeepAffinity, `h24h_w7d`; mid-run checkpoints are at a high learning rate,
+not annealed)
+
+| Checkpoint | Steps | Brand | Size | Color | Mean |
+|---|---|---|---|---|---|
+| 007 final (warm-up 250, decayed to 0) | 5,000 | 0.142 | 0.205 | 0.275 | 0.207 |
+| 008 `step-6000` (mid-run) | 6,000 | 0.180 | 0.230 | 0.279 | 0.230 |
+| 008 final | ~15,800 | 0.222 | 0.272 | 0.285 | 0.260 |
+
+008 at step 6,000, still at a high learning rate, already beats the finished 007 (0.230 vs
+0.207), so the longer warm-up and stretched schedule did not hold 008 back; if anything they
+helped. Brand and size keep rising to the end of the epoch, color has flattened.
+
 **Next:** brand is still climbing, so (a) more epochs would likely help further: needs the
 validation loss first (from epoch 2 the training loss stops being an honest signal); (b) 009
 (token batching) gets this epoch in ~13 h instead of 19.5 h with the same maths; (c) the GBDT
