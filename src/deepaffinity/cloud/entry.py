@@ -91,8 +91,11 @@ def run_job(
                 eval_mod.main([config, *ovr, f"checkpoint={final}"])
     except BaseException as e:
         _status(status, state="failed", error=repr(e), traceback=traceback.format_exc()[-4000:])
+        # one fixed line per outcome: cloud/gcp/alerts.sh e-mails on these
+        print(f"[entry] JOB FAILED run={run_name}: {e!r}", flush=True)
         raise
     _status(status, state="done", final=str(final), evaluated=evaluate)
+    print(f"[entry] JOB DONE run={run_name}", flush=True)
     return final
 
 

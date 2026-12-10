@@ -84,8 +84,10 @@ credentials from Google.
    1 for *Custom model training Nvidia L4 GPUs per region* and the *Preemptible* (Spot)
    variant in your region; 3 if you want to run 007, 008 and 009 at once. New projects often
    start at 0, and approval can take from minutes to a day or two.
-6. **Budget alert** (Billing → Budgets & alerts), e.g. €50/month with emails at 50/90/100%.
-7. Fill in `configs/env/gcp.yaml` (project, bucket, image path, service account), then:
+6. **Job e-mails** (optional): `bash cloud/gcp/alerts.sh` (asks for your address) sends an e-mail when a
+   job finishes, fails or cannot start (log-based alert, free).
+7. **Budget alert** (Billing → Budgets & alerts), e.g. €50/month with emails at 50/90/100%.
+8. Fill in `configs/env/gcp.yaml` (project, bucket, image path, service account), then:
 
 ```
 uv lock && uv sync --all-extras     # all extras incl. the new `cloud` one (naming only one removes the rest)
