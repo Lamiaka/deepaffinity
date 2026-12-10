@@ -26,7 +26,11 @@ da-archive configs/fashion_5core_rndcutoff_1ep.yaml
 
 ## Notes
 
-- One change vs 007 (length), so the difference is the effect of training longer.
+- One intended change vs 007 (length), with two side effects: the learning-rate schedule
+  stretches with it (warm-up, then decay to zero at the last step, so 008 at step 5,000 is not
+  007's end state), and **warm-up is 1,000 steps vs 250 in 007** (007 inherited 250 from 006's
+  config). Similar share of the run (6% vs 5%), so likely a small effect; to check, evaluate
+  `step-6000` (about 007's length) and compare with 007's 0.207.
 - Compare loss curves with 007 in MLflow: same data and batch, so 008's first 5,000 steps
   should track 007's (different warmup and LR schedule length aside).
 - Time: 15,787 steps x 4.44 s (benchmark b in 007) = about 19.5 h; 007's real speed (4.5 s/step over 6.3 h) gives about 20 h.

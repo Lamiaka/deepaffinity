@@ -18,7 +18,7 @@ disk_gb: 200                         # local SSD for checkpoints before they syn
 sync_minutes: 10                     # how often the job copies MLflow + checkpoints to the bucket
 
 # config overrides applied to every cloud job (after the experiment config, before your own)
-overrides: []
+overrides: [train.device=cuda]
 
 # optional shared MLflow server; null = each job tracks locally and `da-cloud pull` imports it
 mlflow_tracking_uri: null
