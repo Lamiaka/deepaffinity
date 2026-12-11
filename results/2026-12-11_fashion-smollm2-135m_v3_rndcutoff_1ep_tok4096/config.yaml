@@ -1,0 +1,115 @@
+seed: 0
+run_name: fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+checkpoint: null
+data:
+  root: data/processed
+  name: fashion_5core
+  version: v3-rndcutoff
+  min_purchases: 3
+  drop_top_frac: 0.01
+  filter_on_train_only: false
+  max_users: 300000
+  normalizer: v3
+  split:
+    mode: random_cutoff
+    eval_user_frac: 0.1
+    max_cutoff_ts: null
+    seed: 0
+  source: amazon2018
+  reviews_path: data/raw/Clothing_Shoes_and_Jewelry_5.json.gz
+  meta_path: data/raw/meta_Clothing_Shoes_and_Jewelry.json.gz
+  aspect_map:
+    'Size:': size
+    'Color:': color
+  aspects:
+  - brand
+  - size
+  - color
+  split_ts: 1530403200
+preprocess:
+  labels:
+    min_label_count: 50
+    max_labels: 10000
+    min_category_count: 20
+  train_policy:
+    name: h24h
+    horizon_hours: 24
+    window_days: null
+    selection: first
+    min_history: 1
+  eval_policies:
+  - name: h24h_w7d
+    horizon_hours: 24
+    window_days: 7
+    selection: first
+  - name: h0_w7d
+    horizon_hours: 0
+    window_days: 7
+    selection: first
+  - name: h7d_w7d
+    horizon_hours: 168
+    window_days: 7
+    selection: first
+  - name: h30d_w30d
+    horizon_hours: 720
+    window_days: 30
+    selection: first
+  - name: h24h_w7d_all
+    horizon_hours: 24
+    window_days: 7
+    selection: all
+  - name: h24h_any
+    horizon_hours: 24
+    window_days: null
+    selection: first
+  eval_max_users: 10000
+model:
+  backbone: models/SmolLM2-135M
+  backbone_hub_id: HuggingFaceTB/SmolLM2-135M
+  backbone_revision: null
+  tokenizer: null
+  max_length: 1024
+  structured: true
+  category_dim: 64
+  gradient_checkpointing: false
+train:
+  device: auto
+  micro_batch_size: 4
+  grad_accum: 4
+  lr: 0.0005
+  weight_decay: 0.01
+  warmup_steps: 1000
+  max_steps: 5000
+  epochs: 1.0
+  batch_tokens: 4096
+  max_grad_norm: 1.0
+  bf16: true
+  log_every: 20
+  save_every: 2000
+  resume_every: 500
+  resume: false
+  output_dir: checkpoints/fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+eval:
+  output_dir: outputs/eval/fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+  batch_size: 32
+embed:
+  cutoff_ts: null
+  output_dir: outputs/embed/fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+tracking:
+  experiment: deepaffinity
+  run_name: fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+  tracking_uri: sqlite:///mlflow.db
+registry:
+  enabled: true
+  name: deepaffinity-fashion_5core-rndcutoff
+gate:
+  policy: h24h_w7d
+  model: DeepAffinity
+  metric: mean/f1
+  min_delta: 0.005
+  fail_on_reject: false
+  reuse_results: true
+  output_dir: outputs/gate/fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096
+hub:
+  repo_id: null
+  private: true

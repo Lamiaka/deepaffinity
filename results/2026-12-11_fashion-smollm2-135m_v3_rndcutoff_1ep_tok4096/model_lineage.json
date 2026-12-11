@@ -1,0 +1,139 @@
+{
+ "lineage_version": 1,
+ "stage": "train",
+ "created": "2026-12-10T20:44:02",
+ "run_name": "fashion-smollm2-135m_v3_rndcutoff_1ep_tok4096",
+ "git": {
+  "sha": "536149aad075770ba2f1a3c455f11c18530df8a1",
+  "branch": "main",
+  "dirty": false,
+  "remote": "https://github.com/Lamiaka/deepaffinity.git"
+ },
+ "config_hash": "7eb53de8814f",
+ "data": {
+  "root": "data/processed/fashion_5core/v3-rndcutoff",
+  "common": {
+   "manifest": {
+    "stage": "common",
+    "created": "2026-12-09T10:30:56",
+    "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+    "data_config": "b3b4050d4f2a",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "stats": {
+     "source": {
+      "reviews_read": 11285464,
+      "reviews_without_metadata": 0,
+      "variant_copies_collapsed": 1352499,
+      "aspects_dropped_conflicting_copies": 57860,
+      "purchases": 9932965
+     },
+     "users": 300000,
+     "events": 2374004,
+     "events_before_train_limit": 2374004,
+     "ts_min": 1053907200,
+     "ts_max": 1538524800,
+     "aspect_coverage": {
+      "brand": 0.5817117410080185,
+      "size": 0.7216007218184973,
+      "color": 0.7959653816927015
+     },
+     "warnings": []
+    }
+   },
+   "files": {
+    "events.parquet": {
+     "sha256": "55a6fb3833a8b2be6872d97554cf89abc5c6aa0e7a03b0b18cf2c15e1ee12baa",
+     "bytes": 346150539
+    }
+   }
+  },
+  "train": {
+   "manifest": {
+    "stage": "train",
+    "created": "2026-12-09T10:34:05",
+    "git_sha": "62801e2c71edf48136fb26e44f6e03421b1bcc5f",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "policy": {
+     "name": "h24h",
+     "horizon_hours": 24,
+     "window_days": null,
+     "selection": "first",
+     "min_history": 1
+    },
+    "text_format": {
+     "structured": true,
+     "max_length": 1024
+    },
+    "tokenizer": "models/SmolLM2-135M",
+    "tokenizer_fingerprint": "3d7b7bfee917caeb",
+    "common_created": "2026-12-09T10:30:56",
+    "config": "8411afa52ebc",
+    "labels_config": "e745fc77b655",
+    "stats": {
+     "users": 252585,
+     "labels": 3666628,
+     "labels_unk": 684120,
+     "unk_rate": 0.1865801493906663,
+     "train_users_total": 270388,
+     "eval_users_excluded": 29612,
+     "users_truncated": 47053,
+     "label_sizes": {
+      "brand": 3939,
+      "size": 1241,
+      "color": 2133
+     },
+     "categories": 10000
+    }
+   },
+   "files": {
+    "shards.parquet": {
+     "sha256": "dcdd75ae07a1d3331a479dc818ce48dd82a239164cbc8112b3a1e4d55609949f",
+     "bytes": 221975115
+    },
+    "labels.json": {
+     "sha256": "f368da432da90edb240cc5724d570469cc8168e72e5fa93f329536f25ee1eb7c",
+     "bytes": 2157165
+    }
+   }
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "deepaffinity": "0.1.0",
+  "torch": "2.15.0",
+  "transformers": "5.26.0",
+  "tokenizers": "0.23.3",
+  "mlflow": "3.18.0",
+  "mlflow-skinny": "3.18.0"
+ },
+ "mlflow_run_id": "2c9bc3b08b92409a88fd79465578b9b5",
+ "step": 10513,
+ "registry": {
+  "name": "deepaffinity-fashion_5core-rndcutoff",
+  "version": "3"
+ }
+}

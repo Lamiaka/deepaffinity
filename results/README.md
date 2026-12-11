@@ -3,11 +3,20 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
+## Run 009: token batching
+
+2026-12-11, lab book [009](../labbook/009-token-batching.md). 008 with micro-batches filled to
+4,096 tokens of similar-length histories (~24 histories per step, 10,513 steps) instead of 4
+random histories (16 per step, 15,787 steps). **13.1 h instead of 20.5 h**; mean F1 `h24h_w7d`
+**0.251** vs 008's 0.260 (brand 0.211, size 0.259, color 0.283): a small but consistent loss,
+likely from 33% fewer optimizer updates at the same learning rate.
+
 ## Run 008: one full epoch
 
 2026-12-10, lab book [008](../labbook/008-full-epoch.md). 007's config and data, trained for one
 full epoch (15.8k steps x 16 histories, ~19.5 h on the M4 Pro) instead of 0.32 epoch. Same eval
-set as 007, so directly comparable.
+set as 007, so directly comparable. Gate: promoted over 007 (+0.052), champion of
+`deepaffinity-fashion_5core-rndcutoff` (v2).
 
 | Model, `h24h_w7d` | Brand | Size | Color | Mean |
 |---|---|---|---|---|
