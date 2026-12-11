@@ -9,6 +9,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_M
     TQDM_MININTERVAL=60
 # TQDM_MININTERVAL: one progress line per minute in the job logs instead of one per step
 
+# A C compiler: Triton (used by torch's CUDA kernels at run time) builds a small launcher with
+# gcc the first time it runs; python:slim has none ("Failed to find C compiler").
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /srv
 # dependencies first (cached layer), then the project itself
