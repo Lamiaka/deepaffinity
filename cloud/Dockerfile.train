@@ -6,8 +6,9 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
     MLFLOW_DISABLE_TELEMETRY=true HF_HUB_DISABLE_TELEMETRY=1 \
-    TQDM_MININTERVAL=60
+    TQDM_MININTERVAL=60 GIT_PYTHON_REFRESH=quiet
 # TQDM_MININTERVAL: one progress line per minute in the job logs instead of one per step
+# GIT_PYTHON_REFRESH: no git in the image (the commit comes in as DA_GIT_SHA); silences MLflow's warning
 
 # A C compiler: Triton (used by torch's CUDA kernels at run time) builds a small launcher with
 # gcc the first time it runs; python:slim has none ("Failed to find C compiler").

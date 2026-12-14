@@ -1,0 +1,9 @@
+{
+ "bundle_version": 1,
+ "category_dim": 64,
+ "text_format": {
+  "structured": true,
+  "max_length": 1024
+ },
+ "tokenizer_fingerprint": "3d7b7bfee917caeb"
+}

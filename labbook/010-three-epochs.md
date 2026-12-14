@@ -1,6 +1,7 @@
 # 010: Three epochs (cloud L4)
 
-- **Date:** prepared 2026-12-10, submitted to Vertex AI (one L4, europe-west4)
+- **Date:** prepared 2026-12-10; ran on Vertex AI (one Spot L4, europe-west4) 2026-12-11 11:31 to
+  2026-12-12 13:18 CET; evaluated 2026-12-14
 - **Question:** does training past one epoch keep improving DeepAffinity, in particular brand
   (still climbing at the end of 008's epoch: 0.180 at step 6,000 → 0.222 final), or does it
   start to overfit?
@@ -42,4 +43,37 @@ da-archive configs/fashion_5core_rndcutoff_3ep_tok4096.yaml
 
 ## Result
 
-To run.
+Mean micro-F1 on `h24h_w7d` (v3-rndcutoff eval set, ~6,400 examples per aspect), one bundle per epoch:
+
+| Model | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| 009 (1 epoch, fully decayed LR) | 0.211 | 0.259 | 0.283 | 0.251 |
+| 010 epoch 1 (step 10,513) | 0.241 | 0.265 | 0.288 | 0.265 |
+| 010 epoch 2 (step 21,026) | 0.271 | 0.296 | 0.290 | 0.286 |
+| **010 epoch 3 (final)** | **0.272** | **0.297** | **0.292** | **0.287** |
+| 010 final, abstain | 0.256 | 0.301 | 0.202 | 0.253 |
+| MCV | 0.504 | 0.222 | 0.371 | 0.366 |
+
+- **Gate:** promoted over 008 (+0.0273): champion v4 of `deepaffinity-fashion_5core-rndcutoff`.
+  Archived in `results/2026-12-14_fashion-smollm2-135m_v3_rndcutoff_3ep_tok4096/`.
+- Other policies agree (DA 0.276-0.287, MCV 0.363-0.370); `h0_w7d` again equals `h24h_w7d`.
+- **Time:** 31,539 steps at ~0.74 s/step on the L4 (~6x the M4 Pro's 4.5 s/step), so about 6.5 h
+  of training; 6.7 h processing time in total including steps replayed after ~4 Spot preemptions
+  (each resume replays up to 500 steps: overlapping loss points around steps 9,000-11,500). Queueing
+  between attempts is not counted; Vertex's "duration" (4 h 14) covers only the last attempt. No out-of-memory at `batch_tokens` 4,096.
+
+### Findings
+
+1. **Hypothesis half right.** Epoch 2 helps a lot (+0.021, brand +0.030, size +0.031); epoch 3
+   barely (+0.0015). No sign of over-fitting on the eval set, but the curve is flat: more epochs
+   of the same data are not the next lever.
+2. **Brand gained most** (0.211 → 0.272) but is still far below MCV (0.504); size stays above MCV
+   (0.297 vs 0.222). The remaining gap to MCV is almost entirely brand, then color.
+3. **Abstention gap shrank** (mean 0.253 vs 0.287): the model predicts `<unk>` less often after
+   more training, especially for brand.
+4. **Open question:** 010's epoch-1 bundle (0.265) beats 009 (0.251) although 009 saw the same
+   data and ended with a fully decayed LR. Possible causes: CUDA vs MPS numerics, different
+   shuffling on another machine, or the higher LR at that point simply learning faster. Not
+   tested; one way is to rerun 009 on the L4 (~2.2 h of GPU).
+5. Epochs were chosen before the run; the per-epoch numbers are a learning curve, not a model
+   selection (no validation set).

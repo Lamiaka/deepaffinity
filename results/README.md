@@ -3,6 +3,14 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
+## Run 010: three epochs (cloud L4)
+
+2026-12-14, lab book [010](../labbook/010-three-epochs.md). 009 trained for 3 epochs on one Spot
+L4 (6.7 h processing time). Mean F1 `h24h_w7d` **0.287** (brand 0.272,
+size 0.297, color 0.292; abstain 0.253); per epoch 0.265 → 0.286 → 0.287. Promoted over 008
+(+0.027), champion v4 of `deepaffinity-fashion_5core-rndcutoff`. MCV still leads (0.366), mostly
+on brand (0.504).
+
 ## Run 009: token batching
 
 2026-12-11, lab book [009](../labbook/009-token-batching.md). 008 with micro-batches filled to
