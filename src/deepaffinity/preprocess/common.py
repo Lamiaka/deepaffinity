@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..config import load_config
-from ..features import Event, clean_event
+from ..features import Event, Taxonomy, clean_event
 from .layout import Layout
 from .manifest import config_hash, guard_overwrite, warn, write_manifest
 from .sources import amazon, synthetic
@@ -86,6 +86,37 @@ def sample_users(df: pd.DataFrame, max_users: int | None, seed: int) -> pd.DataF
     return df[df.user_id.isin(set(users.sample(max_users, random_state=seed)))]
 
 
+def apply_taxonomy(
+    df: pd.DataFrame, split: SplitSpec, min_items: int, path: Path
+) -> tuple[pd.DataFrame, dict]:
+    """Learn the category taxonomy from training users' purchases before the training limit,
+    cut every event's category with it (history and targets alike), save it to `path`."""
+    users = set(split.train_users(df.user_id.unique()))
+    train = df[df.user_id.isin(users) & (df.ts < split.train_limit_ts)]
+    bought = train[train.event_type == "purchase"]
+    tax = Taxonomy.build(zip(bought.category, bought.text, strict=True), min_items)
+    before = df.category.nunique()
+    cut = {c: tax.cut(c) for c in df.category.unique()}
+    df = df.assign(category=df.category.map(cut))
+    path.write_text(json.dumps(tax.to_dict(), indent=1))
+    changed = sum(a != b for a, b in cut.items())
+    return df, {
+        "min_items": min_items,
+        "kept_paths": len(tax.paths),
+        "categories_before": int(before),
+        "categories_after": int(df.category.nunique()),
+        "categories_cut": int(changed),
+    }
+
+
+def load_taxonomy(layout: Layout) -> Taxonomy | None:
+    return (
+        Taxonomy.from_dict(json.loads(layout.taxonomy.read_text()))
+        if layout.taxonomy.exists()
+        else None
+    )
+
+
 def run(cfg) -> dict:
     layout = Layout.from_cfg(cfg)
     guard_overwrite(layout.common, {"data_config": config_hash(cfg.data)}, cfg.get("force", False))
@@ -103,6 +134,12 @@ def run(cfg) -> dict:
     )
     df = sample_users(df, cfg.data.get("max_users"), cfg.seed)
     layout.common.mkdir(parents=True, exist_ok=True)
+    min_items = cfg.data.get("category_min_items")
+    files = ["events.parquet"]
+    taxonomy_stats = None
+    if min_items:
+        df, taxonomy_stats = apply_taxonomy(df, split, int(min_items), layout.taxonomy)
+        files.append(layout.taxonomy.name)
     df.to_parquet(layout.events, index=False)
     parsed = df.aspects.map(json.loads)
     stats = {
@@ -113,6 +150,7 @@ def run(cfg) -> dict:
         "ts_min": int(df.ts.min()) if len(df) else None,
         "ts_max": int(df.ts.max()) if len(df) else None,
         "aspect_coverage": {a: float(parsed.map(lambda d, a=a: a in d).mean()) for a in aspects},
+        "taxonomy": taxonomy_stats,
     }
     warnings = []
     if stats["users"] == 0:
@@ -132,10 +170,11 @@ def run(cfg) -> dict:
             "data_config": config_hash(cfg.data),
             "aspects": aspects,
             "normalizer": normalizer,
+            "category_min_items": min_items,
             "split": split.to_dict(),
             "stats": stats,
         },
-        files=["events.parquet"],
+        files=files,
     )
     return stats
 

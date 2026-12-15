@@ -7,6 +7,7 @@ features.encode_history) with the text format and tokenizer stored in the model 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import torch
@@ -48,10 +49,11 @@ class Predictor:
         history = list(history)
         if history and not isinstance(history[0], Event):
             history = events_from_records(history)
-        return [
-            clean_event(e, self.labels.aspect_names, normalizer=self.labels.normalizer)
-            for e in sorted(history, key=lambda e: e.ts)
-        ]
+        out = []
+        for e in sorted(history, key=lambda e: e.ts):
+            e = clean_event(e, self.labels.aspect_names, normalizer=self.labels.normalizer)
+            out.append(replace(e, category=self.labels.cut_category(e.category)))
+        return out
 
     # model calls --------------------------------------------------------------------
     def affinity_embedding(self, history) -> torch.Tensor:
@@ -97,7 +99,9 @@ class Predictor:
         """Heads only: cached embedding + category -> {aspect: probabilities}. Cheap, online."""
         aspects = list(aspects or self.labels.aspect_names)
         cats = torch.full(
-            (1, 1, len(self.model.aspects)), self.labels.category_id(category), device=emb.device
+            (1, 1, len(self.model.aspects)),
+            self.labels.category_id(self.labels.cut_category(category)),
+            device=emb.device,
         )
         logits = self.model.head_logits(emb.view(1, 1, -1), cats)
         return {a: logits[a][0, 0].float().softmax(-1) for a in aspects}

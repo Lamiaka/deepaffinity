@@ -60,7 +60,7 @@ Face on first use.
 | `ts` | int | unix seconds (Amazon 2018 is day-granular) |
 | `event_type` | str | `purchase` or `query` |
 | `text` | str | item title or query, max 200 chars |
-| `category` | str | category path joined by ` > ` |
+| `category` | str | category path joined by ` > `; with `data.category_min_items` cut to the learnt taxonomy (`common/taxonomy.json`, lab book 011): Amazon 2018 paths often end in product bullet points that identify single items |
 | `aspects` | str | JSON object, normalised lower-case values, e.g. `{"brand": "acme", "size": "m"}` |
 
 ## Task definition

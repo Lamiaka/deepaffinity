@@ -6,6 +6,7 @@ Nothing in here knows about targets, labels selection or splits; that lives in p
 from .encoding import EncodedHistory, encode_history
 from .normalize import NORMALIZERS, canonical_value, clean_event, normalise_value
 from .schema import PURCHASE, QUERY, Event, events_from_records, parent_categories
+from .taxonomy import Taxonomy
 from .text import CLS, SPECIAL_TOKENS, TextFormat, add_special_tokens, event_to_string
 from .vocab import IGNORE, UNK, LabelSpace, Vocab
 
@@ -20,6 +21,7 @@ __all__ = [
     "Event",
     "LabelSpace",
     "UNK",
+    "Taxonomy",
     "TextFormat",
     "Vocab",
     "add_special_tokens",

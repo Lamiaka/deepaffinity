@@ -102,6 +102,19 @@ scores the candidate and the current `champion` on the same eval set and promote
 `h24h_w7d`, +0.005). Otherwise it becomes `challenger`. The report goes to
 `outputs/gate/<run>/gate_report.json`, a tracking run and the version's tags;
 `gate.fail_on_reject=true` makes it exit 1 for CI.
+The report also holds a 95% interval for the delta from a paired bootstrap over eval users
+(`gate.bootstrap` resamples, 0 = off); it informs, the `min_delta` rule still decides.
+
+**Error analysis.** `da-analyze` reads the `predictions.parquet` that `da-evaluate` writes and
+breaks micro-F1 down by history length, repeat vs new value (was the gold value bought before?)
+and category support (training purchases sharing the target's exact category path):
+
+```bash
+da-analyze configs/x.yaml                                   # predictions = eval.output_dir
+da-analyze configs/x.yaml compare=outputs/eval/<other-run>  # + paired bootstrap 95% CI
+```
+
+Output: tables on screen and `outputs/analysis/<run>/analysis.json`.
 
 **Publishing.** `da-publish configs/x.yaml hub.repo_id=<user>/<repo>` uploads the bundle with a
 model card generated from its lineage, results and gate report, then tags the registry version

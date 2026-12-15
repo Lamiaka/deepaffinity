@@ -23,6 +23,11 @@ class Layout:
         return self.common / "events.parquet"
 
     @property
+    def taxonomy(self) -> Path:
+        """Category taxonomy (data.category_min_items), if the data version uses one."""
+        return self.common / "taxonomy.json"
+
+    @property
     def train(self) -> Path:
         return self.root / "train"
 

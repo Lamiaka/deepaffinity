@@ -186,6 +186,9 @@ def train(cfg) -> Path:
         opt, partial(lr_lambda, warmup=cfg.train.warmup_steps, total=total)
     )
     accum = cfg.train.grad_accum
+    save_every = cfg.train.save_every
+    if save_every == "epoch":  # one bundle per pass (steps in the first epoch's plan)
+        save_every = math.ceil(len(plan0) / accum)
     use_bf16 = cfg.train.get("bf16", False) and device.type in ("cuda", "mps")
     out_dir = Path(cfg.train.output_dir)
     state_path = out_dir / RESUME_FILE
@@ -283,7 +286,7 @@ def train(cfg) -> Path:
                 mlflow.log_metrics(
                     {"train/loss": running, "train/lr": sched.get_last_lr()[0]}, step=step
                 )
-            if cfg.train.save_every and step % cfg.train.save_every == 0:
+            if save_every and step % save_every == 0:
                 save(out_dir / f"step-{step}", step)
             if resume_every and step % resume_every == 0 and step < total:
                 save_resume_state(state_path, model, opt, sched, step, epoch, pos, run, cfg)

@@ -77,3 +77,33 @@ Mean micro-F1 on `h24h_w7d` (v3-rndcutoff eval set, ~6,400 examples per aspect),
    tested; one way is to rerun 009 on the L4 (~2.2 h of GPU).
 5. Epochs were chosen before the run; the per-epoch numbers are a learning curve, not a model
    selection (no validation set).
+
+## Error analysis (2026-12-14)
+
+`da-analyze configs/fashion_5core_rndcutoff_3ep_tok4096.yaml compare=outputs/eval/fashion-smollm2-135m_v3_rndcutoff_1ep`
+on `h24h_w7d` (micro-F1, gold `<unk>` excluded):
+
+| Slice (share of targets) | MCV brand | DA brand | MCV mean | DA mean |
+|---|---|---|---|---|
+| Category path with 100+ training purchases (~65%) | 0.255 | 0.284 | 0.253 | **0.294** |
+| Category path with 10-99 (~18%) | 0.965 | 0.341 | 0.582 | 0.310 |
+| Category path with <10 (~17%) | 0.930 | 0.146 | 0.565 | 0.233 |
+
+1. **MCV's lead is mostly an artifact of the Amazon 2018 categories.** Many category paths end in
+   the product's bullet points ("100% Cotton", "Imported", long feature sentences), so the
+   deepest level identifies the item and MCV, which backs off from the deepest level it has
+   seen, looks the item's brand up. Refitting MCV with each path cut at the first level shared by
+   fewer than 100 training purchases (after reproducing the official MCV exactly: 0.505 / 0.369 /
+   0.220) gives MCV mean **0.252** (brand 0.248, color 0.306, size 0.202) vs DeepAffinity 0.287.
+   On a clean taxonomy, which is what the paper's eBay categories are, DeepAffinity beats MCV.
+2. **Brand is rarely a repeat:** the gold brand was bought by the user before for 6% of targets
+   (color 16%, size 24%). On those repeats PMCV gets 0.81 and DeepAffinity 0.49: the model does
+   not copy well from the history.
+3. **History length** helps size (0.27 with 1 event → 0.32 with 9+), not brand or color.
+4. **Paired bootstrap over users (95% CI of the mean-F1 delta):** 010 − 008 +0.027 [0.023, 0.032];
+   010 − 009 +0.036 [0.032, 0.041]; 009 − 008 −0.009 [−0.012, −0.006] (token batching's loss
+   is real).
+5. Next: clean the category paths as a new data version (retrain DeepAffinity, re-score every
+   baseline) so the reference baseline is fair; a copy mechanism / history-value features for
+   repeats after that.
+

@@ -15,6 +15,9 @@ data:
                             # v2 = also merge spellings (x-large=xl, gray=grey, 8 b(m) us=8)
                             # v3 = v2 minus a brand rule that mangled "Byredo" -> "redo"
                             #      (use v3 for new data versions; v2 kept for v1-norm)
+  # category_min_items: 10   # optional: cut category paths to the longest prefix under which
+                            # >= N distinct items were bought in training (drops Amazon's
+                            # bullet-point "levels"); unset = paths as in the source (lab book 011)
   split:
     mode: temporal          # temporal (paper: one global date, data.split_ts)
                             # | random_cutoff (held-out users, each with a random cutoff)
@@ -66,7 +69,7 @@ train:
   max_grad_norm: 1.0
   bf16: true
   log_every: 20
-  save_every: 2000          # full model bundle at checkpoints/<run>/step-N
+  save_every: 2000          # full model bundle at checkpoints/<run>/step-N ("epoch": one per pass)
   resume_every: 500         # overwrite checkpoints/<run>/resume.pt (weights + optimizer + data
                             # position); restart with train.resume=true after a crash or sleep
   resume: false
@@ -97,6 +100,7 @@ gate:                       # da-gate: champion/challenger promotion rule
   min_delta: 0.005          # candidate must beat the champion by at least this much
   fail_on_reject: false     # true: exit 1 on a reject (CI)
   reuse_results: true       # reuse da-evaluate's results for the candidate if same model + eval set
+  bootstrap: 2000           # paired user bootstrap of the delta (95% CI in the report); 0 = off
   output_dir: outputs/gate/${run_name}
 
 hub:

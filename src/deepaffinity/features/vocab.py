@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .normalize import canonical_value
+from .taxonomy import Taxonomy
 
 IGNORE = -100
 
@@ -69,6 +70,7 @@ class LabelSpace:
     categories: Vocab
     aspects: dict[str, Vocab]
     normalizer: str = "v1"  # value canonicalisation the vocabularies were built with
+    taxonomy: Taxonomy | None = None  # category cleaning (data.category_min_items), if any
 
     def __post_init__(self) -> None:
         for a, v in self.aspects.items():
@@ -77,6 +79,10 @@ class LabelSpace:
     @property
     def aspect_names(self) -> list[str]:
         return list(self.aspects)
+
+    def cut_category(self, category: str) -> str:
+        """The category as the model saw it in training (taxonomy applied, if any)."""
+        return self.taxonomy.cut(category) if self.taxonomy else category
 
     def category_id(self, category: str) -> int:
         """Most specific known ancestor, so unseen leaf categories still get context."""
@@ -94,6 +100,8 @@ class LabelSpace:
             "categories": self.categories.values,
             "aspects": {k: v.values for k, v in self.aspects.items()},
         }
+        if self.taxonomy is not None:  # absent = no cleaning, so older label spaces are unchanged
+            data["taxonomy"] = self.taxonomy.to_dict()
         Path(path).write_text(json.dumps(data, indent=1))
 
     @classmethod
@@ -103,4 +111,5 @@ class LabelSpace:
             Vocab(data["categories"]),
             {k: Vocab(v) for k, v in data["aspects"].items()},
             data.get("normalizer", "v1"),  # bundles from before normalizer v2 existed
+            Taxonomy.from_dict(data["taxonomy"]) if "taxonomy" in data else None,
         )

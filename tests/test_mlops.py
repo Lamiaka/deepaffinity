@@ -99,6 +99,11 @@ def test_gate_promotes_then_rejects(env):
     assert rej["decision"] == "reject" and rej["alias"] == "challenger"
     assert rej["champion"]["registry"]["version"] == "1"
     assert rej["eval_set_id"] == first["eval_set_id"]  # same eval set, comparable
+    # paired bootstrap on the same rows reproduces the gate's own delta
+    assert first["bootstrap"] is None  # nothing to compare with
+    boot = rej["bootstrap"]
+    assert boot["delta"] == pytest.approx(rej["candidate"]["score"] - rej["champion"]["score"])
+    assert boot["ci95_low"] <= boot["ci95_high"]
     assert json.loads(Path("gate/b/gate_report.json").read_text())["decision"] == "reject"
 
     ok = gate(cfg_for("b", "gate.min_delta=-1.0"), str(b))
@@ -194,10 +199,13 @@ def test_gate_reuses_evaluate_results_for_the_same_model_and_eval_set(env, monke
     monkeypatch.setattr(
         gate_mod,
         "evaluate",
-        lambda c, ck, baselines=True: calls.append(ck) or real(c, ck, baselines),
+        lambda c, ck, baselines=True, predictions=None: (
+            calls.append(ck) or real(c, ck, baselines, predictions)
+        ),
     )
     rep = gate_mod.gate(cfg, str(b), champion=str(a))
     assert calls == [str(a)]  # only the champion was scored
+    assert rep["bootstrap"] is not None  # candidate rows came from eval/b/predictions.parquet
     assert rep["candidate"]["results_from"].startswith("eval/b/results.json")
 
     calls.clear()

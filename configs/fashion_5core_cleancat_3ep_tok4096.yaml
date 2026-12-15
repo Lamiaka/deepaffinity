@@ -1,0 +1,16 @@
+# 011: clean category paths (lab book 011). Runs on a cloud L4 (da-cloud), like 010.
+# The ONE change vs 010 (configs/fashion_5core_rndcutoff_3ep_tok4096.yaml): category paths are
+#   cut back to the longest prefix under which >= 10 distinct items were bought by training
+#   users (features/taxonomy.py). Amazon 2018 appends product bullet points to many paths
+#   ("... > Dresses > Casual > Imported > Sheinside owns a warehouse ..."), which made the deepest
+#   level an item identifier: MCV looked the item up (brand F1 0.93-0.97 there) and the bullets
+#   took ~25 tokens per history event. Same users, split, cutoffs, batching and epochs as 010;
+#   new data version because the events change. Steps per epoch drop with shorter histories,
+#   so bundles are saved per epoch rather than at a fixed step.
+base: fashion_5core_rndcutoff_3ep_tok4096.yaml
+run_name: fashion-smollm2-135m_v4_cleancat_3ep_tok4096
+data:
+  version: v4-cleancat
+  category_min_items: 10
+train:
+  save_every: epoch

@@ -26,7 +26,7 @@ from ..features import (
 )
 from ..features.encoding import tokenizer_fingerprint
 from ..features.tokenizer import build_tokenizer, text_format
-from .common import load_histories
+from .common import load_histories, load_taxonomy
 from .layout import Layout
 from .manifest import config_hash, guard_overwrite, read_manifest, warn, write_manifest
 from .split import SplitSpec
@@ -70,6 +70,11 @@ def run(cfg) -> dict:
             f"data.normalizer is {normalizer} but common events were cleaned with "
             f"{common.get('normalizer', 'v1')}. Re-run da-preprocess-common."
         )
+    if common.get("category_min_items") != cfg.data.get("category_min_items"):
+        raise ValueError(
+            "data.category_min_items differs from the one used in common preprocessing. "
+            "Re-run da-preprocess-common."
+        )
     limit = split.train_limit_ts
     aspects = list(cfg.data.aspects)
     policy = TargetPolicy.from_cfg(cfg.preprocess.train_policy)
@@ -87,6 +92,7 @@ def run(cfg) -> dict:
     labels = build_label_space(
         histories.values(), limit, aspects, cfg.preprocess.labels, normalizer
     )
+    labels.taxonomy = load_taxonomy(layout)  # travels with labels.json into every model bundle
     tok = build_tokenizer(cfg.model)
     fmt = text_format(cfg.model)
 

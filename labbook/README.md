@@ -17,6 +17,7 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 008 | One full epoch (on 007's data) | done, champion (rndcutoff registry v2) | **0.260** (v3-rndcutoff set; 007: 0.207; MCV 0.366) | [008](008-full-epoch.md) |
 | 009 | Fixed-token batching (4,096 tokens per micro-batch) | done (13.1 h vs 20.5 h) | 0.251 (008: 0.260; MCV 0.366) | [009](009-token-batching.md) |
 | 010 | Three epochs (cloud L4) | done (6.7 h on L4; champion v4) | 0.287 (ep1 0.265, ep2 0.286; 009: 0.251) | [010](010-three-epochs.md) |
+| 011 | Clean category paths (cloud L4) | prepared | pending | [011](011-clean-categories.md) |
 
 Mean F1 is only comparable **within one eval set**. A new data version (normalizer, split, eval
 users) builds a new eval set, so 004's 0.185 on the v1 set and 006's 0.182 on the v2 set cannot
@@ -34,9 +35,10 @@ System and architecture work that is not an experiment lives in [`engineering/`]
 ## Next steps
 
 1. 010 (three epochs) reached mean F1 0.287 (brand 0.272, size 0.297 > MCV 0.222, color 0.292);
-   epoch 3 added almost nothing. The gap to MCV (0.366) is mostly brand (0.272 vs 0.504).
-   Next: a GBDT candidate-ranker baseline (011) to measure how much history counts explain, then
-   history-value features or a copy mechanism for brand if the gap persists.
+   epoch 3 added almost nothing. Error analysis: MCV's lead (0.366) comes from category paths
+   that end in product bullet points (an item lookup); on a cleaned taxonomy MCV scores 0.252.
+   Next: clean the category paths as a new data version, then a GBDT candidate-ranker baseline
+   and a copy mechanism for repeat values (PMCV 0.81 vs DeepAffinity 0.49 on repeats).
 2. Add a validation loss (held-out training users) to tell under-fitting from over-fitting.
 3. `max_length` at the p99 history length (notebook "Choosing `max_length`" table), with token batching.
 4. Try a larger `model.category_dim` (for example 256).

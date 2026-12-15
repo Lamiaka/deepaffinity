@@ -11,6 +11,12 @@ size 0.297, color 0.292; abstain 0.253); per epoch 0.265 → 0.286 → 0.287. Pr
 (+0.027), champion v4 of `deepaffinity-fashion_5core-rndcutoff`. MCV still leads (0.366), mostly
 on brand (0.504).
 
+Error analysis (lab book [010](../labbook/010-three-epochs.md#error-analysis-2026-12-14)): about a
+third of the Amazon 2018 category paths end in product bullet points, which turns MCV into an
+item lookup (brand F1 0.93-0.97 there). On categories with 100+ training purchases (~65% of
+targets) DeepAffinity leads MCV 0.294 vs 0.253; MCV refit on cleaned categories scores 0.252
+overall. 95% CI of the 010 − 008 delta: [+0.023, +0.032].
+
 ## Run 009: token batching
 
 2026-12-11, lab book [009](../labbook/009-token-batching.md). 008 with micro-batches filled to
