@@ -26,10 +26,11 @@ and fed to one linear head per aspect, trained with cross-entropy at every `[CLS
 
 ## Results so far
 
-Current champion: run 010 (lab book [010](labbook/010-three-epochs.md), Amazon 2018
-Clothing 5-core, random-cutoff split of held-out users, three epochs, paper setting `h24h_w7d`,
-micro-F1). **DeepAffinity wins size** (0.297 vs 0.222 for the best baseline), the paper's core
-claim, but the popularity baseline MCV wins brand and colour on Amazon (mean 0.366 vs 0.287). Tables,
+Current champion: run 011 (lab book [011](labbook/011-clean-categories.md), Amazon 2018
+Clothing 5-core with cleaned category paths, random-cutoff split of held-out users, paper
+setting `h24h_w7d`, micro-F1). **DeepAffinity beats the best baseline** (MCV): mean 0.275 vs
+0.250 (95% CI of the gap [0.019, 0.031]), carried by size (0.296 vs 0.198); brand and colour are
+close to MCV. Tables,
 findings and the policy grid: **[results/README.md](results/README.md)**.
 
 ## Where things are

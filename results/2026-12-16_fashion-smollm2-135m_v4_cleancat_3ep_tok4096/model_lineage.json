@@ -1,0 +1,147 @@
+{
+ "lineage_version": 1,
+ "stage": "train",
+ "created": "2026-12-15T23:38:14",
+ "run_name": "fashion-smollm2-135m_v4_cleancat_3ep_tok4096",
+ "git": {
+  "sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+  "branch": "main",
+  "dirty": false,
+  "remote": null
+ },
+ "config_hash": "2c3dcd1b72ae",
+ "data": {
+  "root": "/gcs/deepaffinity-runs/data/processed/fashion_5core/v4-cleancat",
+  "common": {
+   "manifest": {
+    "stage": "common",
+    "created": "2026-12-15T12:07:29",
+    "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+    "data_config": "fe99f3e3f63c",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "category_min_items": 10,
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "stats": {
+     "source": {
+      "reviews_read": 11285464,
+      "reviews_without_metadata": 0,
+      "variant_copies_collapsed": 1352499,
+      "aspects_dropped_conflicting_copies": 57860,
+      "purchases": 9932965
+     },
+     "users": 300000,
+     "events": 2374004,
+     "events_before_train_limit": 2374004,
+     "ts_min": 1053907200,
+     "ts_max": 1538524800,
+     "aspect_coverage": {
+      "brand": 0.5817117410080185,
+      "size": 0.7216007218184973,
+      "color": 0.7959653816927015
+     },
+     "taxonomy": {
+      "min_items": 10,
+      "kept_paths": 6097,
+      "categories_before": 181191,
+      "categories_after": 5584,
+      "categories_cut": 178806
+     },
+     "warnings": []
+    }
+   },
+   "files": {
+    "events.parquet": {
+     "sha256": "45173063a71b560a9a0f3f50c91ceef1d57233ece9b8ca72df144c1c317375b8",
+     "bytes": 143814162
+    }
+   }
+  },
+  "train": {
+   "manifest": {
+    "stage": "train",
+    "created": "2026-12-15T12:09:44",
+    "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "policy": {
+     "name": "h24h",
+     "horizon_hours": 24,
+     "window_days": null,
+     "selection": "first",
+     "min_history": 1
+    },
+    "text_format": {
+     "structured": true,
+     "max_length": 1024
+    },
+    "tokenizer": "models/SmolLM2-135M",
+    "tokenizer_fingerprint": "3d7b7bfee917caeb",
+    "common_created": "2026-12-15T12:07:29",
+    "config": "8411afa52ebc",
+    "labels_config": "e745fc77b655",
+    "stats": {
+     "users": 253754,
+     "labels": 4182158,
+     "labels_unk": 776136,
+     "unk_rate": 0.18558265852222705,
+     "train_users_total": 270388,
+     "eval_users_excluded": 29612,
+     "users_truncated": 16521,
+     "label_sizes": {
+      "brand": 3939,
+      "size": 1241,
+      "color": 2133
+     },
+     "categories": 5928
+    }
+   },
+   "files": {
+    "shards.parquet": {
+     "sha256": "a05326c8b5949cccf42104dac31123ff2129d974bfa96b5d83cdc8797df72477",
+     "bytes": 162885764
+    },
+    "labels.json": {
+     "sha256": "3496f18d7aacfc0cc93ffd9e9a7befbd8436f0f654495203e6d8fdf514ab7600",
+     "bytes": 1562211
+    }
+   }
+  }
+ },
+ "env": {
+  "python": "3.11.18",
+  "deepaffinity": "0.1.0",
+  "torch": "2.15.0",
+  "transformers": "5.26.0",
+  "tokenizers": "0.23.3",
+  "mlflow": "3.18.0",
+  "mlflow-skinny": "3.18.0"
+ },
+ "mlflow_run_id": "71e2dc2832854be6bc90bf809086f947",
+ "step": 23781,
+ "registry": {
+  "name": "deepaffinity-fashion_5core-rndcutoff",
+  "version": "5"
+ }
+}

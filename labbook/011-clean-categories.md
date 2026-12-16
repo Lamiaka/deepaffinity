@@ -1,6 +1,6 @@
 # 011: Clean category paths
 
-- **Date:** prepared 2026-12-14
+- **Date:** prepared 2026-12-14; trained on a Spot L4 (5.3 h processing time); evaluated 2026-12-16
 - **Question:** is MCV's lead over DeepAffinity (0.366 vs 0.287 in 010) real, or an artifact of
   Amazon 2018 category paths that end in product bullet points? And does DeepAffinity itself
   change when categories are a real taxonomy?
@@ -46,4 +46,46 @@ da-archive  configs/fashion_5core_cleancat_3ep_tok4096.yaml
 
 ## Result
 
-To run.
+`h24h_w7d`, micro-F1, eval set `0e986342b483` (v4-cleancat: same users, cutoffs and targets as
+v3-rndcutoff, cleaned categories):
+
+| Model | Brand | Size | Color | Mean |
+|---|---|---|---|---|
+| MCV | 0.248 | 0.198 | 0.303 | 0.250 |
+| PMCV | 0.095 | 0.195 | 0.126 | 0.138 |
+| MRV | 0.096 | 0.194 | 0.121 | 0.137 |
+| **DeepAffinity 011 (final)** | **0.241** | **0.296** | **0.288** | **0.275** |
+| DeepAffinity 011, abstain | 0.226 | 0.297 | 0.192 | 0.238 |
+| DeepAffinity 010 on this eval set (gate) | | | | 0.268 |
+
+- **DeepAffinity − MCV: +0.025, 95% CI [+0.019, +0.031]** (paired bootstrap over 9,369 users).
+- **Gate:** promoted over 010 on this eval set (+0.0065, 95% CI [+0.002, +0.011]): champion v5
+  of `deepaffinity-fashion_5core-rndcutoff`. Archived in
+  `results/2026-12-16_fashion-smollm2-135m_v4_cleancat_3ep_tok4096/`.
+- **Taxonomy:** 181,191 distinct paths → 5,584 (6,097 kept prefixes).
+- **Training:** 7,927 steps per epoch (010: 10,513; ~8 histories per micro-batch instead of 6),
+  23,781 steps in total, 5.3 h processing time (010: 6.7 h), final train loss 2.79. Users
+  truncated at 1,024 tokens: 16,521 of 253,754 (6.5%; v3: 18.1%).
+- Per-epoch bundles: `step-7927`, `step-15854` (evaluations pending).
+
+### Findings
+
+1. **Hypothesis confirmed for MCV** (0.366 → 0.250, as the refit predicted). On a clean taxonomy
+   DeepAffinity beats the strongest heuristic by a clear, significant margin, which is the
+   paper's claim. Size carries it (0.296 vs 0.198); brand (0.241 vs 0.248) and color (0.288 vs
+   0.303) are close but still slightly behind MCV.
+2. **DeepAffinity's own 0.287 in 010 was partly the same leak.** Matching 010 and 011 on the same
+   targets: brand on targets whose path had bullet points 0.292 → 0.224 (n 2,093), on targets
+   whose path was already clean 0.260 → 0.251 (n 3,595); color and size within ±0.008. The
+   honest number is 0.275, and it beats 010 evaluated on clean categories (0.268).
+3. **Repeats:** brand repeats improved (0.488 → 0.558) but PMCV still gets 0.81 there; new
+   brands fell (0.258 → 0.221, the lookup that is gone). A copy mechanism remains the lever.
+4. **What is comparable.** v3 and v4 share the scored rows exactly (same users, cutoffs, targets
+   and gold values; 19,078 rows matched one to one); only the category text given as input
+   differs. So (a) DeepAffinity 011 vs the baselines on v4 is the clean scientific comparison;
+   (b) 010 on v3 vs 011 on v4, row by row, measures how much the leaky input was worth, not
+   which model is better; (c) the gate (010 vs 011, both on v4) is the decision for the task we
+   now use, but 010 sees categories unlike its training data there, so it is not a pure model
+   comparison either. 0.287 (010, v3) and 0.275 (011, v4) are scores on different tasks.
+5. **Shorter histories:** 25% fewer steps per epoch and a third of the truncation, for the same
+   data, so cleaning also made training ~22% cheaper.

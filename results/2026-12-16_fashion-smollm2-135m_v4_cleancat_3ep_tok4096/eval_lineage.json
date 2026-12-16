@@ -1,0 +1,430 @@
+{
+ "lineage_version": 1,
+ "stage": "eval",
+ "created": "2026-12-16T10:32:44",
+ "run_name": "fashion-smollm2-135m_v4_cleancat_3ep_tok4096",
+ "git": {
+  "sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+  "branch": "main",
+  "dirty": false,
+  "remote": "https://github.com/Lamiaka/deepaffinity.git"
+ },
+ "config_hash": "29c8c90ae093",
+ "data": {
+  "root": "data/processed/fashion_5core/v4-cleancat",
+  "common": {
+   "manifest": {
+    "stage": "common",
+    "created": "2026-12-15T12:07:29",
+    "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+    "data_config": "fe99f3e3f63c",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "category_min_items": 10,
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "stats": {
+     "source": {
+      "reviews_read": 11285464,
+      "reviews_without_metadata": 0,
+      "variant_copies_collapsed": 1352499,
+      "aspects_dropped_conflicting_copies": 57860,
+      "purchases": 9932965
+     },
+     "users": 300000,
+     "events": 2374004,
+     "events_before_train_limit": 2374004,
+     "ts_min": 1053907200,
+     "ts_max": 1538524800,
+     "aspect_coverage": {
+      "brand": 0.5817117410080185,
+      "size": 0.7216007218184973,
+      "color": 0.7959653816927015
+     },
+     "taxonomy": {
+      "min_items": 10,
+      "kept_paths": 6097,
+      "categories_before": 181191,
+      "categories_after": 5584,
+      "categories_cut": 178806
+     },
+     "warnings": []
+    }
+   },
+   "files": {
+    "events.parquet": {
+     "sha256": "45173063a71b560a9a0f3f50c91ceef1d57233ece9b8ca72df144c1c317375b8",
+     "bytes": 143814162
+    }
+   }
+  },
+  "train": {
+   "manifest": {
+    "stage": "train",
+    "created": "2026-12-15T12:09:44",
+    "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "policy": {
+     "name": "h24h",
+     "horizon_hours": 24,
+     "window_days": null,
+     "selection": "first",
+     "min_history": 1
+    },
+    "text_format": {
+     "structured": true,
+     "max_length": 1024
+    },
+    "tokenizer": "models/SmolLM2-135M",
+    "tokenizer_fingerprint": "3d7b7bfee917caeb",
+    "common_created": "2026-12-15T12:07:29",
+    "config": "8411afa52ebc",
+    "labels_config": "e745fc77b655",
+    "stats": {
+     "users": 253754,
+     "labels": 4182158,
+     "labels_unk": 776136,
+     "unk_rate": 0.18558265852222705,
+     "train_users_total": 270388,
+     "eval_users_excluded": 29612,
+     "users_truncated": 16521,
+     "label_sizes": {
+      "brand": 3939,
+      "size": 1241,
+      "color": 2133
+     },
+     "categories": 5928
+    }
+   },
+   "files": {
+    "shards.parquet": {
+     "sha256": "a05326c8b5949cccf42104dac31123ff2129d974bfa96b5d83cdc8797df72477",
+     "bytes": 162885764
+    },
+    "labels.json": {
+     "sha256": "3496f18d7aacfc0cc93ffd9e9a7befbd8436f0f654495203e6d8fdf514ab7600",
+     "bytes": 1562211
+    }
+   }
+  },
+  "eval": {
+   "manifest": {
+    "stage": "eval_users",
+    "created": "2026-12-15T12:09:55",
+    "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+    "users": 10000,
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    }
+   },
+   "files": {
+    "users.parquet": {
+     "sha256": "75407cd07221b8412153f529eeaa0c43befc73efdc9cb55d79ef5a59a9a6b993",
+     "bytes": 182268
+    }
+   },
+   "policies": {
+    "h24h_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h24h_w7d",
+       "horizon_hours": 24,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 23402,
+       "users_with_target": 9827,
+       "user_coverage": 0.9827,
+       "gold_unk": 4324,
+       "gold_unk_rate": 0.18477053243312538,
+       "per_aspect": {
+        "color": 8694,
+        "size": 7945,
+        "brand": 6763
+       },
+       "users_window_past_data_end": 7
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "b46b9ac787b041198bb1ee3a397274a347f667e5f80c20ca22054846d5db037f",
+       "bytes": 425108
+      }
+     }
+    },
+    "h0_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h0_w7d",
+       "horizon_hours": 0,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 23381,
+       "users_with_target": 9825,
+       "user_coverage": 0.9825,
+       "gold_unk": 4319,
+       "gold_unk_rate": 0.18472263803943373,
+       "per_aspect": {
+        "color": 8688,
+        "size": 7939,
+        "brand": 6754
+       },
+       "users_window_past_data_end": 6
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "ba67d26fa8cec49c2d9ef537f9ffa09c98941be0e483d90ef69be2144d1ecbf8",
+       "bytes": 424813
+      }
+     }
+    },
+    "h7d_w7d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h7d_w7d",
+       "horizon_hours": 168,
+       "window_days": 7,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 22432,
+       "users_with_target": 9400,
+       "user_coverage": 0.94,
+       "gold_unk": 4145,
+       "gold_unk_rate": 0.18478067047075605,
+       "per_aspect": {
+        "color": 8339,
+        "size": 7619,
+        "brand": 6474
+       },
+       "users_window_past_data_end": 11
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "fd6741a9c85ae34e6db6aba0c99c423b8b6990ad0a86cf9459d2fe3d3fc1c8dc",
+       "bytes": 408069
+      }
+     }
+    },
+    "h30d_w30d": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h30d_w30d",
+       "horizon_hours": 720,
+       "window_days": 30,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 20551,
+       "users_with_target": 8395,
+       "user_coverage": 0.8395,
+       "gold_unk": 3833,
+       "gold_unk_rate": 0.1865116052746825,
+       "per_aspect": {
+        "color": 7568,
+        "size": 7002,
+        "brand": 5981
+       },
+       "users_window_past_data_end": 92
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "6577adefff03b6d0d6587c7b8faf5d46693593722cc060ec97a9119c6438e2e6",
+       "bytes": 374413
+      }
+     }
+    },
+    "h24h_w7d_all": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h24h_w7d_all",
+       "horizon_hours": 24,
+       "window_days": 7,
+       "selection": "all",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 37773,
+       "users_with_target": 9827,
+       "user_coverage": 0.9827,
+       "gold_unk": 7182,
+       "gold_unk_rate": 0.19013581129378126,
+       "per_aspect": {
+        "color": 14441,
+        "size": 12998,
+        "brand": 10334
+       },
+       "users_window_past_data_end": 7
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "c1577f4bfe6739a6379e95a3ce0bb4abc4abb81ac6cc31766ea75f707e4b8943",
+       "bytes": 521486
+      }
+     }
+    },
+    "h24h_any": {
+     "manifest": {
+      "stage": "eval",
+      "created": "2026-12-15T12:09:56",
+      "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+      "policy": {
+       "name": "h24h_any",
+       "horizon_hours": 24,
+       "window_days": null,
+       "selection": "first",
+       "min_history": 1
+      },
+      "split": {
+       "mode": "random_cutoff",
+       "split_ts": 1530403200,
+       "eval_user_frac": 0.1,
+       "max_cutoff_ts": null,
+       "seed": 0
+      },
+      "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+      "train_created": "2026-12-15T12:09:44",
+      "stats": {
+       "examples": 27011,
+       "users_with_target": 9945,
+       "user_coverage": 0.9945,
+       "gold_unk": 4920,
+       "gold_unk_rate": 0.18214801377216688,
+       "per_aspect": {
+        "color": 9522,
+        "size": 9111,
+        "brand": 8378
+       },
+       "users_window_past_data_end": 0
+      }
+     },
+     "files": {
+      "examples.parquet": {
+       "sha256": "d892f672c9679dfe65e5d827adfc7dd6d7264e82b05211123775c17e4a0b3cf4",
+       "bytes": 461509
+      }
+     }
+    }
+   }
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "deepaffinity": "0.1.0",
+  "torch": "2.15.0",
+  "transformers": "5.26.0",
+  "tokenizers": "0.23.3",
+  "mlflow": "3.18.0",
+  "mlflow-skinny": "3.18.0"
+ },
+ "mlflow_run_id": "89f4e7501306473e85756f0c3c3c5260",
+ "eval_set_id": "0e986342b483",
+ "checkpoint": {
+  "path": "checkpoints/fashion-smollm2-135m_v4_cleancat_3ep_tok4096/final",
+  "heads_sha256": "be41b76ea026bae6ad6e54005e20d440ae740154fef575c3bef31e585f8d157e",
+  "train_run_id": "71e2dc2832854be6bc90bf809086f947",
+  "train_git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+  "train_config_hash": "2c3dcd1b72ae",
+  "train_data_root": "/gcs/deepaffinity-runs/data/processed/fashion_5core/v4-cleancat",
+  "registry": {
+   "name": "deepaffinity-fashion_5core-rndcutoff",
+   "version": "5"
+  }
+ }
+}

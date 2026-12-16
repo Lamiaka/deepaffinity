@@ -1,0 +1,20 @@
+{
+ "stage": "eval_users",
+ "created": "2026-12-15T12:09:55",
+ "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+ "users": 10000,
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "files": {
+  "users.parquet": {
+   "sha256": "75407cd07221b8412153f529eeaa0c43befc73efdc9cb55d79ef5a59a9a6b993",
+   "bytes": 182268,
+   "mtime_ns": 1797332995917414477
+  }
+ }
+}

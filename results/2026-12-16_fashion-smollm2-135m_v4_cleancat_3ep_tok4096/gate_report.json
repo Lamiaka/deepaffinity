@@ -1,0 +1,1419 @@
+{
+ "created": "2026-12-16T10:37:58",
+ "rule": {
+  "policy": "h24h_w7d",
+  "model": "DeepAffinity",
+  "metric": "mean/f1",
+  "min_delta": 0.005
+ },
+ "decision": "promote",
+ "reason": "delta +0.0065 >= 0.005",
+ "bootstrap": {
+  "delta": 0.00645933585399,
+  "ci95_low": 0.0021754761800169805,
+  "ci95_high": 0.010631770538352096,
+  "p_le_0": 0.0025,
+  "n_users": 9369,
+  "n_boot": 2000
+ },
+ "candidate": {
+  "bundle": "checkpoints/fashion-smollm2-135m_v4_cleancat_3ep_tok4096/final",
+  "registry": {
+   "name": "deepaffinity-fashion_5core-rndcutoff",
+   "version": "5"
+  },
+  "score": 0.2747881804958406,
+  "results": {
+   "h24h_w7d": {
+    "MCV": {
+     "brand/f1": 0.2475099162626708,
+     "brand/precision": 0.2481880855577161,
+     "brand/recall": 0.2468354430379747,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.20878875752844078,
+     "size/f1": 0.1981002202643172,
+     "size/precision": 0.19820936639118458,
+     "size/recall": 0.1979911942762796,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.18149713060478023,
+     "color/f1": 0.303452800787337,
+     "color/precision": 0.30472739252182507,
+     "color/recall": 0.3021888271806599,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.21496630257959565,
+     "mean/f1": 0.24968764577144165,
+     "mean/f1_incl_unk": 0.20175073023760556
+    },
+    "PMCV": {
+     "brand/f1": 0.09455909943714821,
+     "brand/precision": 0.10136765888978279,
+     "brand/recall": 0.08860759493670886,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.07985423433415194,
+     "size/f1": 0.19459995747998016,
+     "size/precision": 0.20064299283939793,
+     "size/recall": 0.18891029168959825,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.17839277593711428,
+     "color/f1": 0.12615101289134437,
+     "color/precision": 0.14457577036724356,
+     "color/recall": 0.11189153871283894,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.08976543048093304,
+     "mean/f1": 0.13843668993615757,
+     "mean/f1_incl_unk": 0.11600414691739976
+    },
+    "MRV": {
+     "brand/f1": 0.09591239497781553,
+     "brand/precision": 0.1035677879714577,
+     "brand/recall": 0.08931082981715893,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.0810207336523126,
+     "size/f1": 0.1938877043354655,
+     "size/precision": 0.20052925610114672,
+     "size/recall": 0.18767198679141442,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.17769671704012502,
+     "color/f1": 0.12136465324384788,
+     "color/precision": 0.1413373860182371,
+     "color/recall": 0.10633779810519438,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.0862251655629139,
+     "mean/f1": 0.13705491751904297,
+     "mean/f1_incl_unk": 0.11498087208511716
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.2410337552742616,
+     "brand/precision": 0.2410337552742616,
+     "brand/recall": 0.2410337552742616,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.20272068608605648,
+     "size/f1": 0.2956796917996698,
+     "size/precision": 0.2956796917996698,
+     "size/recall": 0.2956796917996698,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.27048458149779736,
+     "color/f1": 0.2876510944135903,
+     "color/precision": 0.2876510944135903,
+     "color/recall": 0.2876510944135903,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.2025534851621808,
+     "mean/f1": 0.2747881804958406,
+     "mean/f1_incl_unk": 0.22525291758201157
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.22567737510003427,
+     "brand/precision": 0.32265446224256294,
+     "brand/recall": 0.17352320675105484,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.19358634892615476,
+     "size/f1": 0.29743513933032745,
+     "size/precision": 0.3213544162274397,
+     "size/recall": 0.27682993946064943,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.27507006630665115,
+     "color/f1": 0.19170484687726067,
+     "color/precision": 0.3660220994475138,
+     "color/recall": 0.129859523031689,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.13978021978021976,
+     "mean/f1": 0.23827245376920747,
+     "mean/f1_incl_unk": 0.20281221167100857
+    }
+   },
+   "h0_w7d": {
+    "MCV": {
+     "brand/f1": 0.24746271291148175,
+     "brand/precision": 0.24814159292035398,
+     "brand/recall": 0.24678753740538636,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.20877075422529967,
+     "size/f1": 0.19796115167378428,
+     "size/precision": 0.19807029634734666,
+     "size/recall": 0.19785212722015696,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.18138213947617546,
+     "color/f1": 0.3036520311858843,
+     "color/precision": 0.30492830064282184,
+     "color/recall": 0.30238640078457013,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.21511627906976744,
+     "mean/f1": 0.2496919652570501,
+     "mean/f1_incl_unk": 0.20175639092374753
+    },
+    "PMCV": {
+     "brand/f1": 0.09468344918279166,
+     "brand/precision": 0.1015105740181269,
+     "brand/recall": 0.08871677521563105,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.07996192289386006,
+     "size/f1": 0.19445429402170059,
+     "size/precision": 0.20049722140976894,
+     "size/recall": 0.18876497315159024,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.17827189389506537,
+     "color/f1": 0.12624401032067822,
+     "color/precision": 0.14469792986903254,
+     "color/recall": 0.11196469434455704,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.08983017507048718,
+     "mean/f1": 0.13846058450839016,
+     "mean/f1_incl_unk": 0.1160213306198042
+    },
+    "MRV": {
+     "brand/f1": 0.09603024574669188,
+     "brand/precision": 0.10369463155746071,
+     "brand/recall": 0.0894208766062313,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.0811242414564037,
+     "size/f1": 0.1937411095305832,
+     "size/precision": 0.20038252170075033,
+     "size/recall": 0.1875258157786039,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.17757496740547585,
+     "color/f1": 0.12144389515903367,
+     "color/precision": 0.14142950249837064,
+     "color/recall": 0.10640732265446225,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.08627658869524883,
+     "mean/f1": 0.13707175014543624,
+     "mean/f1_incl_unk": 0.11499193251904279
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.2411547262805844,
+     "brand/precision": 0.2411547262805844,
+     "brand/recall": 0.2411547262805844,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.20284275984601718,
+     "size/f1": 0.2958832438386342,
+     "size/precision": 0.2958832438386342,
+     "size/recall": 0.2958832438386342,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.270689003652853,
+     "color/f1": 0.2878391631252043,
+     "color/precision": 0.2878391631252043,
+     "color/recall": 0.2878391631252043,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.20269337016574585,
+     "mean/f1": 0.2749590444148076,
+     "mean/f1_incl_unk": 0.22540837788820534
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.22588396841743907,
+     "brand/precision": 0.32275997383911054,
+     "brand/recall": 0.17373701813061082,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.1937954054584724,
+     "size/f1": 0.29761112343761553,
+     "size/precision": 0.3215084691594759,
+     "size/recall": 0.27702051493873053,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.275258225596826,
+     "color/f1": 0.19184362934362933,
+     "color/precision": 0.3663594470046083,
+     "color/recall": 0.12994442628309905,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.13989090269224,
+     "mean/f1": 0.2384462403995613,
+     "mean/f1_incl_unk": 0.20298151124917949
+    }
+   },
+   "h7d_w7d": {
+    "MCV": {
+     "brand/f1": 0.24455920324603467,
+     "brand/precision": 0.2452376548918069,
+     "brand/recall": 0.2438844951259886,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.2060445963794577,
+     "size/f1": 0.19796298952804475,
+     "size/precision": 0.19807664705038036,
+     "size/recall": 0.1978494623655914,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.18150729975009863,
+     "color/f1": 0.3040246090745963,
+     "color/precision": 0.3052505147563487,
+     "color/recall": 0.3028085106382979,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.2154796511627907,
+     "mean/f1": 0.24884893394955857,
+     "mean/f1_incl_unk": 0.2010105157641157
+    },
+    "PMCV": {
+     "brand/f1": 0.09265802905378877,
+     "brand/precision": 0.0993475057882551,
+     "brand/recall": 0.0868125804671694,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.07810043848763133,
+     "size/f1": 0.19267680496087405,
+     "size/precision": 0.19859990868969715,
+     "size/recall": 0.1870967741935484,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.17675741568468104,
+     "color/f1": 0.12490406753645435,
+     "color/precision": 0.14310837546713565,
+     "color/recall": 0.11080851063829787,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.08889192326073599,
+     "mean/f1": 0.13674630051703907,
+     "mean/f1_incl_unk": 0.11458325914434946
+    },
+    "MRV": {
+     "brand/f1": 0.09366663373184468,
+     "brand/precision": 0.10119555935098207,
+     "brand/recall": 0.08718043038440317,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.0789868355274121,
+     "size/f1": 0.19194312796208532,
+     "size/precision": 0.19849900444172155,
+     "size/recall": 0.18580645161290324,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.17600325931961705,
+     "color/f1": 0.12083010085337471,
+     "color/precision": 0.14041018706333108,
+     "color/recall": 0.10604255319148936,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.08590733590733592,
+     "mean/f1": 0.1354799541824349,
+     "mean/f1_incl_unk": 0.11363247691812169
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.2391024462019496,
+     "brand/precision": 0.2391024462019496,
+     "brand/recall": 0.2391024462019496,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.20080321285140562,
+     "size/f1": 0.2969175627240143,
+     "size/precision": 0.2969175627240143,
+     "size/recall": 0.2969175627240143,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.2718204488778055,
+     "color/f1": 0.28748936170212763,
+     "color/precision": 0.28748936170212763,
+     "color/recall": 0.28748936170212763,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.20254227125554622,
+     "mean/f1": 0.2745031235426972,
+     "mean/f1_incl_unk": 0.22505531099491913
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.22437739463601533,
+     "brand/precision": 0.32144082332761575,
+     "brand/recall": 0.1723376862240206,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.19222484357369984,
+     "size/f1": 0.2989142989142989,
+     "size/precision": 0.32285429141716565,
+     "size/recall": 0.2782795698924731,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.2765548194058559,
+     "color/f1": 0.19009303495096808,
+     "color/precision": 0.36363636363636365,
+     "color/recall": 0.1286808510638298,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.13858845096241978,
+     "mean/f1": 0.23779490950042745,
+     "mean/f1_incl_unk": 0.2024560379806585
+    }
+   },
+   "h30d_w30d": {
+    "MCV": {
+     "brand/f1": 0.2450608660945919,
+     "brand/precision": 0.24574744846908145,
+     "brand/recall": 0.24437810945273633,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.2064906675634774,
+     "size/f1": 0.1961520412951666,
+     "size/precision": 0.1963055729492799,
+     "size/recall": 0.1959987496092529,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.17951470904015462,
+     "color/f1": 0.30206556755732417,
+     "color/precision": 0.3030994485643658,
+     "color/recall": 0.30103871576959396,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.21271768866350838,
+     "mean/f1": 0.24775949164902755,
+     "mean/f1_incl_unk": 0.19957435508904678
+    },
+    "PMCV": {
+     "brand/f1": 0.0933827421916358,
+     "brand/precision": 0.0997737556561086,
+     "brand/recall": 0.08776119402985075,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.07878517195176418,
+     "size/f1": 0.18851204382502218,
+     "size/precision": 0.19451371571072318,
+     "size/recall": 0.18286964676461395,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.17256637168141595,
+     "color/f1": 0.1207595476850864,
+     "color/precision": 0.13875949987742095,
+     "color/recall": 0.1068932955618508,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.08527306967984934,
+     "mean/f1": 0.13421811123391478,
+     "mean/f1_incl_unk": 0.11220820443767648
+    },
+    "MRV": {
+     "brand/f1": 0.09409003627053551,
+     "brand/precision": 0.1014026212922511,
+     "brand/recall": 0.08776119402985075,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.07940223262513503,
+     "size/f1": 0.18519715578539106,
+     "size/precision": 0.1917029106724657,
+     "size/recall": 0.17911847452328852,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.16946395563770794,
+     "color/f1": 0.12022798150338745,
+     "color/precision": 0.1396103896103896,
+     "color/recall": 0.10557129367327668,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.08483192958494574,
+     "mean/f1": 0.13317172451977136,
+     "mean/f1_incl_unk": 0.11123270594926289
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.2407960199004975,
+     "brand/precision": 0.2407960199004975,
+     "brand/recall": 0.2407960199004975,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.20230730647048986,
+     "size/f1": 0.29274773366677087,
+     "size/precision": 0.29274773366677087,
+     "size/recall": 0.29274773366677087,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.2674950014281634,
+     "color/f1": 0.2827195467422096,
+     "color/precision": 0.2827195467422096,
+     "color/recall": 0.2827195467422096,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.19780655391120508,
+     "mean/f1": 0.272087766769826,
+     "mean/f1_incl_unk": 0.22253628726995278
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.22354617277554722,
+     "brand/precision": 0.32010385756676557,
+     "brand/recall": 0.1717412935323383,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.1912889282943589,
+     "size/f1": 0.2944486436549929,
+     "size/precision": 0.31820657106552913,
+     "size/recall": 0.2739918724601438,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.2718672456575683,
+     "color/f1": 0.18662952646239553,
+     "color/precision": 0.35543766578249336,
+     "color/recall": 0.12653446647780925,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.13503980651012798,
+     "mean/f1": 0.23487478096431189,
+     "mean/f1_incl_unk": 0.1993986601540184
+    }
+   },
+   "h24h_w7d_all": {
+    "MCV": {
+     "brand/f1": 0.2365239736027565,
+     "brand/precision": 0.23714720693289612,
+     "brand/recall": 0.2359040074557316,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.19713785046728974,
+     "size/f1": 0.19671580362017554,
+     "size/precision": 0.19680672268907562,
+     "size/recall": 0.19662496851649736,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.18049400793803705,
+     "color/f1": 0.2928358208955224,
+     "color/precision": 0.29418232706917236,
+     "color/recall": 0.29150158478605387,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.20586177951874648,
+     "mean/f1": 0.24202519937281816,
+     "mean/f1_incl_unk": 0.19449787930802442
+    },
+    "PMCV": {
+     "brand/f1": 0.09202835468225347,
+     "brand/precision": 0.09869298479594558,
+     "brand/recall": 0.08620689655172414,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.07671971385620238,
+     "size/f1": 0.18570439598476984,
+     "size/precision": 0.19159003660387466,
+     "size/recall": 0.18016959113424566,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.1704595099090512,
+     "color/f1": 0.12206415620641563,
+     "color/precision": 0.13973687571848256,
+     "color/recall": 0.10835974643423138,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.0861044429577742,
+     "mean/f1": 0.13326563562447966,
+     "mean/f1_incl_unk": 0.1110945555743426
+    },
+    "MRV": {
+     "brand/f1": 0.09304652326163082,
+     "brand/precision": 0.10043196544276457,
+     "brand/recall": 0.08667287977632805,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.07761318589609847,
+     "size/f1": 0.18505492596934567,
+     "size/precision": 0.191636690647482,
+     "size/recall": 0.1789102510284611,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.16989555927609024,
+     "color/f1": 0.11860871526016122,
+     "color/precision": 0.13764228706005496,
+     "color/recall": 0.10419968304278922,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.08363144924079816,
+     "mean/f1": 0.1322367214970459,
+     "mean/f1_incl_unk": 0.11038006480432895
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.22588536812674745,
+     "brand/precision": 0.22588536812674745,
+     "brand/recall": 0.22588536812674745,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.1876330559318754,
+     "size/f1": 0.28780119217530015,
+     "size/precision": 0.28780119217530015,
+     "size/recall": 0.28780119217530015,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.26373288198184336,
+     "color/f1": 0.27763470681458,
+     "color/precision": 0.27763470681458,
+     "color/recall": 0.27763470681458,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.19410013156983588,
+     "mean/f1": 0.26377375570554257,
+     "mean/f1_incl_unk": 0.21515535649451822
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.2121165644171779,
+     "brand/precision": 0.3103680430879713,
+     "brand/recall": 0.16111369990680335,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.1797270955165692,
+     "size/f1": 0.2903080119230422,
+     "size/precision": 0.3141432900009774,
+     "size/recall": 0.269834606666107,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.26872909698996655,
+     "color/f1": 0.18169741697416975,
+     "color/precision": 0.3563983786913723,
+     "color/recall": 0.12192947702060222,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.13130666666666665,
+     "mean/f1": 0.22804066443812995,
+     "mean/f1_incl_unk": 0.19325428639106748
+    }
+   },
+   "h24h_any": {
+    "MCV": {
+     "brand/f1": 0.24578621719650096,
+     "brand/precision": 0.24646983311938384,
+     "brand/recall": 0.2451063829787234,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.20744297719087634,
+     "size/f1": 0.19813757885250824,
+     "size/precision": 0.19824477037749458,
+     "size/recall": 0.19803050318241863,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.18139816291733127,
+     "color/f1": 0.3026994690794885,
+     "color/precision": 0.30394954197326923,
+     "color/recall": 0.30145963658028,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.2146569095344151,
+     "mean/f1": 0.24887442170949925,
+     "mean/f1_incl_unk": 0.20116601654754093
+    },
+    "PMCV": {
+     "brand/f1": 0.0999697519661222,
+     "brand/precision": 0.10706187236799482,
+     "brand/recall": 0.09375886524822695,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.08447284345047922,
+     "size/f1": 0.1903405572755418,
+     "size/precision": 0.1964719417103413,
+     "size/recall": 0.18458028101357032,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.17429268016102512,
+     "color/f1": 0.1270107238605898,
+     "color/precision": 0.1451551129835312,
+     "color/recall": 0.11289842120941317,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.09046965447275765,
+     "mean/f1": 0.1391070110340846,
+     "mean/f1_incl_unk": 0.11641172602808732
+    },
+    "MRV": {
+     "brand/f1": 0.10079817559863169,
+     "brand/precision": 0.10859950859950859,
+     "brand/recall": 0.09404255319148937,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.08519660755589824,
+     "size/f1": 0.1898553423977153,
+     "size/precision": 0.19652956298200513,
+     "size/recall": 0.18361955085865259,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.17382901318781263,
+     "color/f1": 0.12303775986423421,
+     "color/precision": 0.14296982843620587,
+     "color/recall": 0.10798331843908252,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.08753924172905095,
+     "mean/f1": 0.13789709262019373,
+     "mean/f1_incl_unk": 0.11552162082425393
+    },
+    "DeepAffinity": {
+     "brand/f1": 0.24184397163120566,
+     "brand/precision": 0.24184397163120566,
+     "brand/recall": 0.24184397163120566,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.20350919073764623,
+     "size/f1": 0.2935030623273688,
+     "size/precision": 0.2935030623273688,
+     "size/recall": 0.2935030623273688,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.2682471737460213,
+     "color/f1": 0.2861185582365207,
+     "color/precision": 0.2861185582365207,
+     "color/recall": 0.2861185582365207,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.20174333123293425,
+     "mean/f1": 0.27382186406503173,
+     "mean/f1_incl_unk": 0.22449989857220057
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.22596995668601974,
+     "brand/precision": 0.322546698237306,
+     "brand/recall": 0.17390070921985815,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.19395665242841323,
+     "size/f1": 0.2951158139234789,
+     "size/precision": 0.31887897378694924,
+     "size/recall": 0.2746487330371082,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.2725864123957092,
+     "color/f1": 0.19330122591943957,
+     "color/precision": 0.36457473162675474,
+     "color/recall": 0.1315162347333929,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.1412235105957617,
+     "mean/f1": 0.23812899884297942,
+     "mean/f1_incl_unk": 0.2025888584732947
+    }
+   }
+  },
+  "results_from": "outputs/eval/fashion-smollm2-135m_v4_cleancat_3ep_tok4096/results.json (eval run 89f4e7501306473e85756f0c3c3c5260)"
+ },
+ "champion": {
+  "bundle": "mlruns/1/models/m-07571f3f601b4a8c831bbd740795ddf6/artifacts/artifacts/final",
+  "registry": {
+   "name": "deepaffinity-fashion_5core-rndcutoff",
+   "version": "4"
+  },
+  "score": 0.2683288446418506,
+  "results": {
+   "h24h_w7d": {
+    "DeepAffinity": {
+     "brand/f1": 0.2250351617440225,
+     "brand/precision": 0.2250351617440225,
+     "brand/recall": 0.2250351617440225,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.18926511903001628,
+     "size/f1": 0.29279031370390757,
+     "size/precision": 0.29279031370390757,
+     "size/recall": 0.29279031370390757,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.26784140969162995,
+     "color/f1": 0.2871610584776217,
+     "color/precision": 0.2871610584776217,
+     "color/recall": 0.2871610584776217,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.20220841959972394,
+     "mean/f1": 0.2683288446418506,
+     "mean/f1_incl_unk": 0.2197716494404567
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.20734846711912006,
+     "brand/precision": 0.3100069979006298,
+     "brand/recall": 0.15576652601969057,
+     "brand/n": 5688,
+     "brand/gold_unk_rate": 0.15895312731036526,
+     "brand/f1_incl_unk": 0.17792951099507984,
+     "size/f1": 0.29544948407690597,
+     "size/precision": 0.3208125100757698,
+     "size/recall": 0.2738029719317556,
+     "size/n": 7268,
+     "size/gold_unk_rate": 0.08521082441787287,
+     "size/f1_incl_unk": 0.27295795898772374,
+     "color/f1": 0.19225634178905207,
+     "color/precision": 0.37411431270666035,
+     "color/recall": 0.12936948709572035,
+     "color/n": 6122,
+     "color/gold_unk_rate": 0.2958362088796871,
+     "color/f1_incl_unk": 0.13963328631875882,
+     "mean/f1": 0.23168476432835935,
+     "mean/f1_incl_unk": 0.1968402521005208
+    }
+   },
+   "h0_w7d": {
+    "DeepAffinity": {
+     "brand/f1": 0.22496039429677875,
+     "brand/precision": 0.22496039429677875,
+     "brand/recall": 0.22496039429677875,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.18922120225051822,
+     "size/f1": 0.2929918766349993,
+     "size/precision": 0.2929918766349993,
+     "size/recall": 0.2929918766349993,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.2680438342360499,
+     "color/f1": 0.2873488067996077,
+     "color/precision": 0.2873488067996077,
+     "color/recall": 0.2873488067996077,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.20234806629834254,
+     "mean/f1": 0.2684336925771286,
+     "mean/f1_incl_unk": 0.21987103426163687
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.20730850316233312,
+     "brand/precision": 0.30976548827441375,
+     "brand/recall": 0.15578243267030453,
+     "brand/n": 5681,
+     "brand/gold_unk_rate": 0.158868818477939,
+     "brand/f1_incl_unk": 0.1779252110977081,
+     "size/f1": 0.2956250464235312,
+     "size/precision": 0.3209677419354839,
+     "size/recall": 0.27399146358254167,
+     "size/n": 7263,
+     "size/gold_unk_rate": 0.08514926313137672,
+     "size/f1_incl_unk": 0.2731452885869192,
+     "color/f1": 0.19239645329770436,
+     "color/precision": 0.37446808510638296,
+     "color/recall": 0.12945406995750244,
+     "color/n": 6118,
+     "color/gold_unk_rate": 0.2958103130755064,
+     "color/f1_incl_unk": 0.13974415527128364,
+     "mean/f1": 0.23177666762785623,
+     "mean/f1_incl_unk": 0.196938218318637
+    }
+   },
+   "h7d_w7d": {
+    "DeepAffinity": {
+     "brand/f1": 0.22181350009196252,
+     "brand/precision": 0.2218135000919625,
+     "brand/recall": 0.2218135000919625,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.18628359592215013,
+     "size/f1": 0.29304659498207886,
+     "size/precision": 0.29304659498207886,
+     "size/recall": 0.29304659498207886,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.26827667672922956,
+     "color/f1": 0.28714893617021275,
+     "color/precision": 0.28714893617021275,
+     "color/recall": 0.28714893617021275,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.20230243434464565,
+     "mean/f1": 0.26733634374808474,
+     "mean/f1_incl_unk": 0.21895423566534178
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.20397156165726893,
+     "brand/precision": 0.3057699375229695,
+     "brand/recall": 0.15302556556924773,
+     "brand/n": 5437,
+     "brand/gold_unk_rate": 0.16017917825146744,
+     "brand/f1_incl_unk": 0.17484501418514237,
+     "size/f1": 0.29596412556053814,
+     "size/precision": 0.3211948313475415,
+     "size/recall": 0.27440860215053764,
+     "size/n": 6975,
+     "size/gold_unk_rate": 0.08452552828455173,
+     "size/f1_incl_unk": 0.27358490566037735,
+     "color/f1": 0.1909458775923116,
+     "color/precision": 0.37137235612395475,
+     "color/recall": 0.12851063829787235,
+     "color/n": 5875,
+     "color/gold_unk_rate": 0.2954790742295239,
+     "color/f1_incl_unk": 0.13871027007165168,
+     "mean/f1": 0.2302938549367062,
+     "mean/f1_incl_unk": 0.19571339663905715
+    }
+   },
+   "h30d_w30d": {
+    "DeepAffinity": {
+     "brand/f1": 0.22268656716417912,
+     "brand/precision": 0.22268656716417912,
+     "brand/recall": 0.22268656716417912,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.18709245945494066,
+     "size/f1": 0.28821506720850265,
+     "size/precision": 0.28821506720850265,
+     "size/recall": 0.28821506720850265,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.2633533276206798,
+     "color/f1": 0.28290840415486307,
+     "color/precision": 0.28290840415486307,
+     "color/recall": 0.28290840415486307,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.19793868921775898,
+     "mean/f1": 0.2646033461758483,
+     "mean/f1_incl_unk": 0.21612815876445982
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.20045015225738116,
+     "brand/precision": 0.29944620253164556,
+     "brand/recall": 0.15064676616915423,
+     "brand/n": 5025,
+     "brand/gold_unk_rate": 0.15983949172379197,
+     "brand/f1_incl_unk": 0.1716747930604377,
+     "size/f1": 0.291888241748966,
+     "size/precision": 0.3173059276931547,
+     "size/recall": 0.2702407002188184,
+     "size/n": 6398,
+     "size/gold_unk_rate": 0.0862610682662096,
+     "size/f1_incl_unk": 0.26935659760087244,
+     "color/f1": 0.19039595619208088,
+     "color/precision": 0.37110016420361247,
+     "color/recall": 0.12804532577903682,
+     "color/n": 5295,
+     "color/gold_unk_rate": 0.3003435517970402,
+     "color/f1_incl_unk": 0.13731645569620254,
+     "mean/f1": 0.22757811673280934,
+     "mean/f1_incl_unk": 0.19278261545250422
+    }
+   },
+   "h24h_w7d_all": {
+    "DeepAffinity": {
+     "brand/f1": 0.20957595526561043,
+     "brand/precision": 0.20957595526561043,
+     "brand/recall": 0.20957595526561043,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.17408554286820205,
+     "size/f1": 0.28796910418940475,
+     "size/precision": 0.28796910418940475,
+     "size/recall": 0.28796910418940475,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.26388675180797044,
+     "color/f1": 0.277040412044374,
+     "color/precision": 0.277040412044374,
+     "color/recall": 0.277040412044374,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.1936846478775708,
+     "mean/f1": 0.2581951571664631,
+     "mean/f1_incl_unk": 0.2105523141845811
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.1943072218301576,
+     "brand/precision": 0.29719357159990406,
+     "brand/recall": 0.14433830382106244,
+     "brand/n": 8584,
+     "brand/gold_unk_rate": 0.16934391329591636,
+     "brand/f1_incl_unk": 0.1646839901641523,
+     "size/f1": 0.29073250431151865,
+     "size/precision": 0.31640817939346044,
+     "size/recall": 0.26891109058853163,
+     "size/n": 11911,
+     "size/gold_unk_rate": 0.08362825050007694,
+     "size/f1_incl_unk": 0.26897883775613035,
+     "color/f1": 0.18397626112759644,
+     "color/precision": 0.3664302600472813,
+     "color/recall": 0.12282091917591126,
+     "color/n": 10096,
+     "color/gold_unk_rate": 0.30087944048196114,
+     "color/f1_incl_unk": 0.132358435181726,
+     "mean/f1": 0.22300532908975756,
+     "mean/f1_incl_unk": 0.18867375436733622
+    }
+   },
+   "h24h_any": {
+    "DeepAffinity": {
+     "brand/f1": 0.2276595744680851,
+     "brand/precision": 0.2276595744680851,
+     "brand/recall": 0.2276595744680851,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.19157316782048223,
+     "size/f1": 0.28773868139786235,
+     "size/precision": 0.28773868139786235,
+     "size/recall": 0.28773868139786235,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.2629788168148392,
+     "color/f1": 0.2871611557938636,
+     "color/precision": 0.2871611557938636,
+     "color/recall": 0.2871611557938636,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.2024784709094728,
+     "mean/f1": 0.2675198038866037,
+     "mean/f1_incl_unk": 0.21901015184826475
+    },
+    "DeepAffinity-abstain": {
+     "brand/f1": 0.20945564136372202,
+     "brand/precision": 0.3116591928251121,
+     "brand/recall": 0.15773049645390072,
+     "brand/n": 7050,
+     "brand/gold_unk_rate": 0.15851038433993792,
+     "brand/f1_incl_unk": 0.1798334276704132,
+     "size/f1": 0.29111874068795746,
+     "size/precision": 0.3160337552742616,
+     "size/recall": 0.2698450822625195,
+     "size/n": 8327,
+     "size/gold_unk_rate": 0.0860498298759741,
+     "size/f1_incl_unk": 0.2687156182731404,
+     "color/f1": 0.19252873563218392,
+     "color/precision": 0.3731790916880891,
+     "color/recall": 0.12972892463509086,
+     "color/n": 6714,
+     "color/gold_unk_rate": 0.29489603024574673,
+     "color/f1_incl_unk": 0.13995340242628745,
+     "mean/f1": 0.23103437256128778,
+     "mean/f1_incl_unk": 0.196167482789947
+    }
+   }
+  }
+ },
+ "eval_set_id": "0e986342b483",
+ "lineage": {
+  "lineage_version": 1,
+  "stage": "gate",
+  "created": "2026-12-16T10:32:44",
+  "run_name": "fashion-smollm2-135m_v4_cleancat_3ep_tok4096",
+  "git": {
+   "sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+   "branch": "main",
+   "dirty": false,
+   "remote": "https://github.com/Lamiaka/deepaffinity.git"
+  },
+  "config_hash": "29c8c90ae093",
+  "data": {
+   "root": "data/processed/fashion_5core/v4-cleancat",
+   "common": {
+    "manifest": {
+     "stage": "common",
+     "created": "2026-12-15T12:07:29",
+     "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+     "data_config": "fe99f3e3f63c",
+     "aspects": [
+      "brand",
+      "size",
+      "color"
+     ],
+     "normalizer": "v3",
+     "category_min_items": 10,
+     "split": {
+      "mode": "random_cutoff",
+      "split_ts": 1530403200,
+      "eval_user_frac": 0.1,
+      "max_cutoff_ts": null,
+      "seed": 0
+     },
+     "stats": {
+      "source": {
+       "reviews_read": 11285464,
+       "reviews_without_metadata": 0,
+       "variant_copies_collapsed": 1352499,
+       "aspects_dropped_conflicting_copies": 57860,
+       "purchases": 9932965
+      },
+      "users": 300000,
+      "events": 2374004,
+      "events_before_train_limit": 2374004,
+      "ts_min": 1053907200,
+      "ts_max": 1538524800,
+      "aspect_coverage": {
+       "brand": 0.5817117410080185,
+       "size": 0.7216007218184973,
+       "color": 0.7959653816927015
+      },
+      "taxonomy": {
+       "min_items": 10,
+       "kept_paths": 6097,
+       "categories_before": 181191,
+       "categories_after": 5584,
+       "categories_cut": 178806
+      },
+      "warnings": []
+     }
+    },
+    "files": {
+     "events.parquet": {
+      "sha256": "45173063a71b560a9a0f3f50c91ceef1d57233ece9b8ca72df144c1c317375b8",
+      "bytes": 143814162
+     }
+    }
+   },
+   "train": {
+    "manifest": {
+     "stage": "train",
+     "created": "2026-12-15T12:09:44",
+     "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+     "aspects": [
+      "brand",
+      "size",
+      "color"
+     ],
+     "normalizer": "v3",
+     "split": {
+      "mode": "random_cutoff",
+      "split_ts": 1530403200,
+      "eval_user_frac": 0.1,
+      "max_cutoff_ts": null,
+      "seed": 0
+     },
+     "policy": {
+      "name": "h24h",
+      "horizon_hours": 24,
+      "window_days": null,
+      "selection": "first",
+      "min_history": 1
+     },
+     "text_format": {
+      "structured": true,
+      "max_length": 1024
+     },
+     "tokenizer": "models/SmolLM2-135M",
+     "tokenizer_fingerprint": "3d7b7bfee917caeb",
+     "common_created": "2026-12-15T12:07:29",
+     "config": "8411afa52ebc",
+     "labels_config": "e745fc77b655",
+     "stats": {
+      "users": 253754,
+      "labels": 4182158,
+      "labels_unk": 776136,
+      "unk_rate": 0.18558265852222705,
+      "train_users_total": 270388,
+      "eval_users_excluded": 29612,
+      "users_truncated": 16521,
+      "label_sizes": {
+       "brand": 3939,
+       "size": 1241,
+       "color": 2133
+      },
+      "categories": 5928
+     }
+    },
+    "files": {
+     "shards.parquet": {
+      "sha256": "a05326c8b5949cccf42104dac31123ff2129d974bfa96b5d83cdc8797df72477",
+      "bytes": 162885764
+     },
+     "labels.json": {
+      "sha256": "3496f18d7aacfc0cc93ffd9e9a7befbd8436f0f654495203e6d8fdf514ab7600",
+      "bytes": 1562211
+     }
+    }
+   },
+   "eval": {
+    "manifest": {
+     "stage": "eval_users",
+     "created": "2026-12-15T12:09:55",
+     "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+     "users": 10000,
+     "split": {
+      "mode": "random_cutoff",
+      "split_ts": 1530403200,
+      "eval_user_frac": 0.1,
+      "max_cutoff_ts": null,
+      "seed": 0
+     }
+    },
+    "files": {
+     "users.parquet": {
+      "sha256": "75407cd07221b8412153f529eeaa0c43befc73efdc9cb55d79ef5a59a9a6b993",
+      "bytes": 182268
+     }
+    },
+    "policies": {
+     "h24h_w7d": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h24h_w7d",
+        "horizon_hours": 24,
+        "window_days": 7,
+        "selection": "first",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 23402,
+        "users_with_target": 9827,
+        "user_coverage": 0.9827,
+        "gold_unk": 4324,
+        "gold_unk_rate": 0.18477053243312538,
+        "per_aspect": {
+         "color": 8694,
+         "size": 7945,
+         "brand": 6763
+        },
+        "users_window_past_data_end": 7
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "b46b9ac787b041198bb1ee3a397274a347f667e5f80c20ca22054846d5db037f",
+        "bytes": 425108
+       }
+      }
+     },
+     "h0_w7d": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h0_w7d",
+        "horizon_hours": 0,
+        "window_days": 7,
+        "selection": "first",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 23381,
+        "users_with_target": 9825,
+        "user_coverage": 0.9825,
+        "gold_unk": 4319,
+        "gold_unk_rate": 0.18472263803943373,
+        "per_aspect": {
+         "color": 8688,
+         "size": 7939,
+         "brand": 6754
+        },
+        "users_window_past_data_end": 6
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "ba67d26fa8cec49c2d9ef537f9ffa09c98941be0e483d90ef69be2144d1ecbf8",
+        "bytes": 424813
+       }
+      }
+     },
+     "h7d_w7d": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h7d_w7d",
+        "horizon_hours": 168,
+        "window_days": 7,
+        "selection": "first",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 22432,
+        "users_with_target": 9400,
+        "user_coverage": 0.94,
+        "gold_unk": 4145,
+        "gold_unk_rate": 0.18478067047075605,
+        "per_aspect": {
+         "color": 8339,
+         "size": 7619,
+         "brand": 6474
+        },
+        "users_window_past_data_end": 11
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "fd6741a9c85ae34e6db6aba0c99c423b8b6990ad0a86cf9459d2fe3d3fc1c8dc",
+        "bytes": 408069
+       }
+      }
+     },
+     "h30d_w30d": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h30d_w30d",
+        "horizon_hours": 720,
+        "window_days": 30,
+        "selection": "first",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 20551,
+        "users_with_target": 8395,
+        "user_coverage": 0.8395,
+        "gold_unk": 3833,
+        "gold_unk_rate": 0.1865116052746825,
+        "per_aspect": {
+         "color": 7568,
+         "size": 7002,
+         "brand": 5981
+        },
+        "users_window_past_data_end": 92
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "6577adefff03b6d0d6587c7b8faf5d46693593722cc060ec97a9119c6438e2e6",
+        "bytes": 374413
+       }
+      }
+     },
+     "h24h_w7d_all": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h24h_w7d_all",
+        "horizon_hours": 24,
+        "window_days": 7,
+        "selection": "all",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 37773,
+        "users_with_target": 9827,
+        "user_coverage": 0.9827,
+        "gold_unk": 7182,
+        "gold_unk_rate": 0.19013581129378126,
+        "per_aspect": {
+         "color": 14441,
+         "size": 12998,
+         "brand": 10334
+        },
+        "users_window_past_data_end": 7
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "c1577f4bfe6739a6379e95a3ce0bb4abc4abb81ac6cc31766ea75f707e4b8943",
+        "bytes": 521486
+       }
+      }
+     },
+     "h24h_any": {
+      "manifest": {
+       "stage": "eval",
+       "created": "2026-12-15T12:09:56",
+       "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+       "policy": {
+        "name": "h24h_any",
+        "horizon_hours": 24,
+        "window_days": null,
+        "selection": "first",
+        "min_history": 1
+       },
+       "split": {
+        "mode": "random_cutoff",
+        "split_ts": 1530403200,
+        "eval_user_frac": 0.1,
+        "max_cutoff_ts": null,
+        "seed": 0
+       },
+       "labels_from": "data/processed/fashion_5core/v4-cleancat/train/labels.json",
+       "train_created": "2026-12-15T12:09:44",
+       "stats": {
+        "examples": 27011,
+        "users_with_target": 9945,
+        "user_coverage": 0.9945,
+        "gold_unk": 4920,
+        "gold_unk_rate": 0.18214801377216688,
+        "per_aspect": {
+         "color": 9522,
+         "size": 9111,
+         "brand": 8378
+        },
+        "users_window_past_data_end": 0
+       }
+      },
+      "files": {
+       "examples.parquet": {
+        "sha256": "d892f672c9679dfe65e5d827adfc7dd6d7264e82b05211123775c17e4a0b3cf4",
+        "bytes": 461509
+       }
+      }
+     }
+    }
+   }
+  },
+  "env": {
+   "python": "3.15.0",
+   "deepaffinity": "0.1.0",
+   "torch": "2.15.0",
+   "transformers": "5.26.0",
+   "tokenizers": "0.23.3",
+   "mlflow": "3.18.0",
+   "mlflow-skinny": "3.18.0"
+  },
+  "mlflow_run_id": "cac0e0c86550402c8041c372d7797c9a",
+  "eval_set_id": "0e986342b483",
+  "checkpoint": {
+   "path": "checkpoints/fashion-smollm2-135m_v4_cleancat_3ep_tok4096/final",
+   "heads_sha256": "be41b76ea026bae6ad6e54005e20d440ae740154fef575c3bef31e585f8d157e",
+   "train_run_id": "71e2dc2832854be6bc90bf809086f947",
+   "train_git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+   "train_config_hash": "2c3dcd1b72ae",
+   "train_data_root": "/gcs/deepaffinity-runs/data/processed/fashion_5core/v4-cleancat",
+   "registry": {
+    "name": "deepaffinity-fashion_5core-rndcutoff",
+    "version": "5"
+   }
+  }
+ }
+}

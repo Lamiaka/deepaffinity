@@ -3,6 +3,16 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
+## Run 011: clean category paths (current champion)
+
+2026-12-16, lab book [011](../labbook/011-clean-categories.md). 010 on data version
+`v4-cleancat`: category paths cut to the longest prefix under which >= 10 distinct items were
+bought (Amazon 2018 appends product bullet points that identify single items). Mean F1
+`h24h_w7d`: **DeepAffinity 0.275** (brand 0.241, size 0.296, color 0.288) vs **MCV 0.250**
+(brand 0.248, size 0.198, color 0.303); +0.025, 95% CI [0.019, 0.031]. Promoted over 010
+(0.268 on this eval set), champion v5. Earlier MCV numbers (0.366 in 007-010) and part of 010's
+own 0.287 came from item-identifying category paths. 5.3 h on one L4.
+
 ## Run 010: three epochs (cloud L4)
 
 2026-12-14, lab book [010](../labbook/010-three-epochs.md). 009 trained for 3 epochs on one Spot

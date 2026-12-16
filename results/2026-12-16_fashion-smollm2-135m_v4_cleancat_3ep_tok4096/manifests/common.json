@@ -1,0 +1,59 @@
+{
+ "stage": "common",
+ "created": "2026-12-15T12:07:29",
+ "git_sha": "19442f6bc99b4ba8fdfca8ce8852f02b22a36eaa",
+ "data_config": "fe99f3e3f63c",
+ "aspects": [
+  "brand",
+  "size",
+  "color"
+ ],
+ "normalizer": "v3",
+ "category_min_items": 10,
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "stats": {
+  "source": {
+   "reviews_read": 11285464,
+   "reviews_without_metadata": 0,
+   "variant_copies_collapsed": 1352499,
+   "aspects_dropped_conflicting_copies": 57860,
+   "purchases": 9932965
+  },
+  "users": 300000,
+  "events": 2374004,
+  "events_before_train_limit": 2374004,
+  "ts_min": 1053907200,
+  "ts_max": 1538524800,
+  "aspect_coverage": {
+   "brand": 0.5817117410080185,
+   "size": 0.7216007218184973,
+   "color": 0.7959653816927015
+  },
+  "taxonomy": {
+   "min_items": 10,
+   "kept_paths": 6097,
+   "categories_before": 181191,
+   "categories_after": 5584,
+   "categories_cut": 178806
+  },
+  "warnings": []
+ },
+ "files": {
+  "events.parquet": {
+   "sha256": "45173063a71b560a9a0f3f50c91ceef1d57233ece9b8ca72df144c1c317375b8",
+   "bytes": 143814162,
+   "mtime_ns": 1797332847521423642
+  },
+  "taxonomy.json": {
+   "sha256": "ccb3d380dd31c98ab2c5c649fae27c1632e88ada075443ebe3bc58bd288a356a",
+   "bytes": 725747,
+   "mtime_ns": 1797332846789415949
+  }
+ }
+}
