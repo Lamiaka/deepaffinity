@@ -51,6 +51,12 @@ Frozen eval set `fixed20k`, `h24h_w7d`, micro-F1 (gold `<unk>` excluded), eval s
 | MCV | 0.196 | 0.287 | 0.200 | 0.228 |
 | PMCV | 0.087 | 0.127 | 0.188 | 0.134 |
 
+Per epoch (DeepAffinity, fixed20k `h24h_w7d`): 0.254 (step 7,685) → 0.264 (15,370) → 0.264
+(23,055); abstain 0.205 → 0.233 → 0.233. As in 010, the third epoch adds nothing: 2 epochs
+would do for later v5 runs. MCV, PMCV and MRV are the same at every checkpoint (no training).
+The ranking of policies is the same at every epoch (`h0_w7d` = `h24h_w7d`, longer horizons
+slightly lower, `h24h_w7d_all` lowest).
+
 On its own sampled eval set (10k users) the numbers were the same within 0.002 (DA 0.265, MCV
 0.230).
 
