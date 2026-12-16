@@ -3,7 +3,21 @@
 Summary of the evaluated runs. Experiment details are in the [lab book](../labbook/README.md);
 how to produce a run: [Run an experiment](../README.md#run-an-experiment).
 
-## Run 011: clean category paths (current champion)
+## Run 012: category without copied feature bullets (current champion)
+
+2026-12-16, lab book [012](../labbook/012-feature-category.md). Data version `v5-featcat`:
+category levels that Amazon 2018 copied from the item's `feature` bullets are stripped (1,374
+general categories). Scored on the frozen eval set **`fixed20k`** (20,000 held-out users, the
+same for every data version from now on). Mean F1 `h24h_w7d`: **DeepAffinity 0.264** (brand
+0.218, size 0.294, color 0.280) vs **MCV 0.228** (brand 0.196, size 0.200, color 0.287).
+Against 011 on the same users, each on its own preprocessing: −0.004, 95% CI [−0.008, +0.000],
+so no gain; promoted (champion v6) because v5 is the task definition from now on. The gate's
++0.005 scores 011 on v5 inputs it was not trained on. 4.8 h on one L4.
+
+Numbers before 012 were measured on per-version random samples of 10k eval users and are not
+comparable user-for-user across data versions (see lab book 012, Finding 1).
+
+## Run 011: clean category paths
 
 2026-12-16, lab book [011](../labbook/011-clean-categories.md). 010 on data version
 `v4-cleancat`: category paths cut to the longest prefix under which >= 10 distinct items were

@@ -1,0 +1,66 @@
+{
+ "stage": "train",
+ "created": "2026-12-16T11:44:15",
+ "git_sha": "9c1537b628f93778d00ede7e3b94c3c71ee79cbc",
+ "aspects": [
+  "brand",
+  "size",
+  "color"
+ ],
+ "normalizer": "v3",
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "policy": {
+  "name": "h24h",
+  "horizon_hours": 24,
+  "window_days": null,
+  "selection": "first",
+  "min_history": 1
+ },
+ "text_format": {
+  "structured": true,
+  "max_length": 1024,
+  "history_aspects": [
+   "brand",
+   "size",
+   "color"
+  ]
+ },
+ "tokenizer": "models/SmolLM2-135M",
+ "tokenizer_fingerprint": "3d7b7bfee917caeb",
+ "common_created": "2026-12-16T11:41:58",
+ "config": "8411afa52ebc",
+ "labels_config": "e745fc77b655",
+ "stats": {
+  "users": 253593,
+  "labels": 4216446,
+  "labels_unk": 782458,
+  "unk_rate": 0.18557287345788373,
+  "train_users_total": 270121,
+  "eval_users_excluded": 29879,
+  "users_truncated": 14801,
+  "label_sizes": {
+   "brand": 3950,
+   "size": 1247,
+   "color": 2123
+  },
+  "categories": 1380
+ },
+ "files": {
+  "shards.parquet": {
+   "sha256": "2449a1dddc15c9739fe838c2dfb10a73e2327286b5d18448ffe1e350f404396f",
+   "bytes": 156554760,
+   "mtime_ns": 1797417855597802866
+  },
+  "labels.json": {
+   "sha256": "91b9bc65abfa73e5c8204ac73dc63cd472f945ef9ca719cdb327d85d5ff62c43",
+   "bytes": 355743,
+   "mtime_ns": 1797417855605092637
+  }
+ }
+}

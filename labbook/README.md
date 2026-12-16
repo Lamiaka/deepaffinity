@@ -18,7 +18,7 @@ Link each page to its MLflow run(s) and the git SHA. Record negative results too
 | 009 | Fixed-token batching (4,096 tokens per micro-batch) | done (13.1 h vs 20.5 h) | 0.251 (008: 0.260; MCV 0.366) | [009](009-token-batching.md) |
 | 010 | Three epochs (cloud L4) | done (6.7 h on L4; champion v4) | 0.287 (ep1 0.265, ep2 0.286; 009: 0.251) | [010](010-three-epochs.md) |
 | 011 | Clean category paths (cloud L4) | done (5.3 h on L4; champion v5) | 0.275 vs MCV 0.250 (MCV was 0.366 with leaky paths) | [011](011-clean-categories.md) |
-| 012 | Category without copied feature bullets (v5) | prepared | pending | [012](012-feature-category.md) |
+| 012 | Category without copied feature bullets (v5) | done (4.8 h on L4; champion v6) | 0.264 vs MCV 0.228 on fixed20k; vs 011 on same users −0.004 [−0.008, +0.000] | [012](012-feature-category.md) |
 | 013 | Item attributes on history events | prepared | pending | [013](013-history-attributes.md) |
 | 014 | Short item description on history events | prepared | pending | [014](014-history-description.md) |
 
@@ -37,8 +37,10 @@ System and architecture work that is not an experiment lives in [`engineering/`]
 
 ## Next steps
 
-1. 011 (clean category paths) is the honest setting: DeepAffinity 0.275 vs MCV 0.250
-   (+0.025, 95% CI [0.019, 0.031]); size wins clearly, brand and color are near MCV.
+1. From 012 on, every experiment is scored on the frozen eval set `fixed20k` (same 20,000
+   users and cutoffs for every data version). 012 (v5, general categories) is the baseline:
+   DeepAffinity 0.264 vs MCV 0.228; its lead comes from repeat values, MCV is slightly ahead on
+   new values. Running: 013 / 014 (item attributes and description on history events).
    Next: a copy mechanism / history-value features for repeat values (PMCV 0.81 vs DeepAffinity
    0.56 on brand repeats), and a GBDT candidate-ranker baseline.
 2. Add a validation loss (held-out training users) to tell under-fitting from over-fitting.

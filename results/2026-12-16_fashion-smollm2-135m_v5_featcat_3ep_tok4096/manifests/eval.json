@@ -1,0 +1,26 @@
+{
+ "stage": "eval_users",
+ "created": "2026-12-16T20:38:01",
+ "git_sha": "357c38c322ce06381a0a5d1442f21efb643cc83d",
+ "users": 20000,
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "eval_set": {
+  "name": "fixed20k",
+  "sha256": "240a6a7895c14503cf9327c4cb32e549231b4252972d331e72eb4118879a65b7",
+  "users": 20000,
+  "users_missing_in_data": 0
+ },
+ "files": {
+  "users.parquet": {
+   "sha256": "240a6a7895c14503cf9327c4cb32e549231b4252972d331e72eb4118879a65b7",
+   "bytes": 354227,
+   "mtime_ns": 1797449881287769743
+  }
+ }
+}

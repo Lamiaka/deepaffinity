@@ -1,0 +1,166 @@
+{
+ "lineage_version": 1,
+ "stage": "train",
+ "created": "2026-12-16T12:11:43",
+ "run_name": "fashion-smollm2-135m_v5_featcat_3ep_tok4096",
+ "git": {
+  "sha": "9c1537b628f93778d00ede7e3b94c3c71ee79cbc",
+  "branch": "main",
+  "dirty": false,
+  "remote": null
+ },
+ "config_hash": "1884f7fcfbf9",
+ "data": {
+  "root": "/gcs/deepaffinity-runs/data/processed/fashion_5core/v5-featcat",
+  "common": {
+   "manifest": {
+    "stage": "common",
+    "created": "2026-12-16T11:41:58",
+    "git_sha": "9c1537b628f93778d00ede7e3b94c3c71ee79cbc",
+    "data_config": "62e2a74067a4",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "context_aspects": [
+     "material",
+     "sole",
+     "closure",
+     "care",
+     "origin",
+     "description"
+    ],
+    "normalizer": "v3",
+    "category_min_items": 10,
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "stats": {
+     "source": {
+      "reviews_read": 11285464,
+      "reviews_without_metadata": 0,
+      "variant_copies_collapsed": 1352499,
+      "aspects_dropped_conflicting_copies": 148677,
+      "purchases": 9932965
+     },
+     "users": 300000,
+     "events": 2375197,
+     "events_before_train_limit": 2375197,
+     "ts_min": 1048377600,
+     "ts_max": 1538697600,
+     "aspect_coverage": {
+      "brand": 0.5826047271026361,
+      "size": 0.7223438729503279,
+      "color": 0.7964623565961055,
+      "material": 0.637800990823077,
+      "sole": 0.24709487255162413,
+      "closure": 0.13378553442093435,
+      "care": 0.2514229346028982,
+      "origin": 0.47487555769058315,
+      "description": 0.9880506753755584
+     },
+     "taxonomy": {
+      "min_items": 10,
+      "kept_paths": 1385,
+      "categories_before": 1731,
+      "categories_after": 1374,
+      "categories_cut": 387
+     },
+     "warnings": []
+    }
+   },
+   "files": {
+    "events.parquet": {
+     "sha256": "049fdcd671d700920d42ed80ca11e781655626977d7682cbb1d31bca5a01665f",
+     "bytes": 315653705
+    }
+   }
+  },
+  "train": {
+   "manifest": {
+    "stage": "train",
+    "created": "2026-12-16T11:44:15",
+    "git_sha": "9c1537b628f93778d00ede7e3b94c3c71ee79cbc",
+    "aspects": [
+     "brand",
+     "size",
+     "color"
+    ],
+    "normalizer": "v3",
+    "split": {
+     "mode": "random_cutoff",
+     "split_ts": 1530403200,
+     "eval_user_frac": 0.1,
+     "max_cutoff_ts": null,
+     "seed": 0
+    },
+    "policy": {
+     "name": "h24h",
+     "horizon_hours": 24,
+     "window_days": null,
+     "selection": "first",
+     "min_history": 1
+    },
+    "text_format": {
+     "structured": true,
+     "max_length": 1024,
+     "history_aspects": [
+      "brand",
+      "size",
+      "color"
+     ]
+    },
+    "tokenizer": "models/SmolLM2-135M",
+    "tokenizer_fingerprint": "3d7b7bfee917caeb",
+    "common_created": "2026-12-16T11:41:58",
+    "config": "8411afa52ebc",
+    "labels_config": "e745fc77b655",
+    "stats": {
+     "users": 253593,
+     "labels": 4216446,
+     "labels_unk": 782458,
+     "unk_rate": 0.18557287345788373,
+     "train_users_total": 270121,
+     "eval_users_excluded": 29879,
+     "users_truncated": 14801,
+     "label_sizes": {
+      "brand": 3950,
+      "size": 1247,
+      "color": 2123
+     },
+     "categories": 1380
+    }
+   },
+   "files": {
+    "shards.parquet": {
+     "sha256": "2449a1dddc15c9739fe838c2dfb10a73e2327286b5d18448ffe1e350f404396f",
+     "bytes": 156554760
+    },
+    "labels.json": {
+     "sha256": "91b9bc65abfa73e5c8204ac73dc63cd472f945ef9ca719cdb327d85d5ff62c43",
+     "bytes": 355743
+    }
+   }
+  }
+ },
+ "env": {
+  "python": "3.11.18",
+  "deepaffinity": "0.1.0",
+  "torch": "2.15.0",
+  "transformers": "5.26.0",
+  "tokenizers": "0.23.3",
+  "mlflow": "3.18.0",
+  "mlflow-skinny": "3.18.0"
+ },
+ "mlflow_run_id": "4ae9134d5a144ed2ba16fd3cdb28df78",
+ "step": 23055,
+ "registry": {
+  "name": "deepaffinity-fashion_5core-rndcutoff",
+  "version": "6"
+ }
+}
