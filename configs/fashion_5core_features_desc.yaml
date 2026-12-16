@@ -1,0 +1,9 @@
+# 014: history events also show a short item description (lab book 014).
+# The ONE change vs 013 (configs/fashion_5core_features_ctx.yaml): past purchases add
+#   `description` (free-text feature bullets or the first description line, <= 100 chars).
+base: fashion_5core_features_ctx.yaml
+run_name: fashion-smollm2-135m_v5_featdesc_3ep_tok4096
+data:
+  version: v5-featdesc
+model:
+  history_aspects: [brand, size, color, material, sole, closure, care, origin, description]

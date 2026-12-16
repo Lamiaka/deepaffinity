@@ -35,13 +35,30 @@ class TextFormat:
 
     structured: bool = True  # False = plain-text ablation
     max_length: int = 1024
+    # aspects shown on history events, in this order of keys (None = every aspect the event
+    # has, the behaviour before context aspects existed)
+    history_aspects: tuple[str, ...] | None = None
+
+    def __post_init__(self) -> None:
+        if self.history_aspects is not None:
+            object.__setattr__(self, "history_aspects", tuple(self.history_aspects))
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        if self.history_aspects is None:  # keeps formats (and hashes) of older bundles/shards
+            del d["history_aspects"]
+        else:
+            d["history_aspects"] = list(self.history_aspects)
+        return d
 
 
-def event_to_string(event: Event, structured: bool = True) -> str:
-    aspects = "; ".join(f"{k}: {v}" for k, v in sorted(event.aspects.items()))
+def event_to_string(
+    event: Event, structured: bool = True, aspects_shown: tuple[str, ...] | None = None
+) -> str:
+    items = sorted(event.aspects.items())
+    if aspects_shown is not None:
+        items = [(k, v) for k, v in items if k in aspects_shown]
+    aspects = "; ".join(f"{k}: {v}" for k, v in items)
     if not structured:
         verb = "bought" if event.is_purchase else "searched for"
         tail = f" ({aspects})" if aspects else ""

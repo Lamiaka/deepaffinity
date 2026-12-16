@@ -26,6 +26,9 @@ def build_tokenizer(model_cfg):
 def text_format(model_cfg):
     from .text import TextFormat
 
+    shown = model_cfg.get("history_aspects")
     return TextFormat(
-        structured=bool(model_cfg.get("structured", True)), max_length=int(model_cfg.max_length)
+        structured=bool(model_cfg.get("structured", True)),
+        max_length=int(model_cfg.max_length),
+        history_aspects=None if shown is None else tuple(shown),
     )

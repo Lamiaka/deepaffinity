@@ -1,0 +1,11 @@
+# 013: history events show the extracted item attributes (lab book 013).
+# The ONE change vs 012 (configs/fashion_5core_features_cat.yaml): past purchases show
+#   material, sole, closure, care and origin next to brand, size and color. The target still
+#   gets only its category; targets stay brand, size, color. Own data version because the
+#   training shards are tokenised with the text format (same events, eval set and labels).
+base: fashion_5core_features_cat.yaml
+run_name: fashion-smollm2-135m_v5_featctx_3ep_tok4096
+data:
+  version: v5-featctx
+model:
+  history_aspects: [brand, size, color, material, sole, closure, care, origin]

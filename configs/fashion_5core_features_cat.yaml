@@ -1,0 +1,18 @@
+# 012: category rule from the raw `feature` field (lab book 012). Runs on a cloud L4, like 011.
+# The ONE change vs 011 (configs/fashion_5core_cleancat_3ep_tok4096.yaml): category paths drop
+#   exactly the levels the Amazon 2018 dump copied from the item's `feature` bullets (and
+#   everything after the first such level), instead of relying on the item-count taxonomy
+#   alone (kept as a safety net, still 10 items). The loader also stores context aspects
+#   (material, sole, closure, care, origin, description) on every event, but history events
+#   still SHOW only the target aspects, as in 011, so the model input differs from 011 only
+#   in the category text. Targets stay brand, size, color (fashion.yaml).
+# 013 and 014 reuse this loader and switch on what history events show, one step at a time.
+base: fashion_5core_cleancat_3ep_tok4096.yaml
+run_name: fashion-smollm2-135m_v5_featcat_3ep_tok4096
+data:
+  version: v5-featcat
+  item_features: true
+  max_description_chars: 100
+  context_aspects: [material, sole, closure, care, origin, description]
+model:
+  history_aspects: [brand, size, color]

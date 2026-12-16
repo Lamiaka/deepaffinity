@@ -44,6 +44,13 @@ class Predictor:
         return cls(model, tok, labels, fmt, device)
 
     # input handling -----------------------------------------------------------------
+    @property
+    def kept_aspects(self) -> list[str]:
+        """Aspects kept on incoming history events: the targets, plus the context aspects the
+        model was trained to see (TextFormat.history_aspects)."""
+        shown = self.fmt.history_aspects or ()
+        return list(dict.fromkeys([*self.labels.aspect_names, *shown]))
+
     def prepare(self, history: Iterable[Event] | Iterable[Mapping[str, Any]]) -> list[Event]:
         """Accepts Events or plain dicts (e.g. JSON from a UI); cleans like preprocessing."""
         history = list(history)
@@ -51,7 +58,7 @@ class Predictor:
             history = events_from_records(history)
         out = []
         for e in sorted(history, key=lambda e: e.ts):
-            e = clean_event(e, self.labels.aspect_names, normalizer=self.labels.normalizer)
+            e = clean_event(e, self.kept_aspects, normalizer=self.labels.normalizer)
             out.append(replace(e, category=self.labels.cut_category(e.category)))
         return out
 

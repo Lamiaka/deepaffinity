@@ -30,7 +30,11 @@ def load_raw(cfg) -> pd.DataFrame:
         return synthetic.make_events(**cfg.data.get("synthetic", {}))
     if src == "amazon2018":
         return amazon.load_2018(
-            cfg.data.reviews_path, cfg.data.meta_path, dict(cfg.data.aspect_map)
+            cfg.data.reviews_path,
+            cfg.data.meta_path,
+            dict(cfg.data.aspect_map),
+            item_features=bool(cfg.data.get("item_features", False)),
+            max_description_chars=int(cfg.data.get("max_description_chars", 100)),
         )
     if src == "amazon2023":
         return amazon.load_2023(
@@ -120,12 +124,13 @@ def load_taxonomy(layout: Layout) -> Taxonomy | None:
 def run(cfg) -> dict:
     layout = Layout.from_cfg(cfg)
     guard_overwrite(layout.common, {"data_config": config_hash(cfg.data)}, cfg.get("force", False))
-    aspects = list(cfg.data.aspects)
+    aspects = list(cfg.data.aspects)  # target aspects (predicted)
+    context = [a for a in cfg.data.get("context_aspects") or [] if a not in aspects]
     split = SplitSpec.from_cfg(cfg)
     raw = load_raw(cfg)
     source_stats = dict(raw.attrs.get("source_stats", {}))
     normalizer = cfg.data.get("normalizer", "v1")
-    df = clean_frame(raw, aspects, normalizer)
+    df = clean_frame(raw, aspects + context, normalizer)
     df = filter_users(
         df,
         cfg.data.min_purchases,
@@ -149,7 +154,9 @@ def run(cfg) -> dict:
         "events_before_train_limit": int((df.ts < split.train_limit_ts).sum()),
         "ts_min": int(df.ts.min()) if len(df) else None,
         "ts_max": int(df.ts.max()) if len(df) else None,
-        "aspect_coverage": {a: float(parsed.map(lambda d, a=a: a in d).mean()) for a in aspects},
+        "aspect_coverage": {
+            a: float(parsed.map(lambda d, a=a: a in d).mean()) for a in aspects + context
+        },
         "taxonomy": taxonomy_stats,
     }
     warnings = []
@@ -169,6 +176,7 @@ def run(cfg) -> dict:
         {
             "data_config": config_hash(cfg.data),
             "aspects": aspects,
+            "context_aspects": context or None,
             "normalizer": normalizer,
             "category_min_items": min_items,
             "split": split.to_dict(),

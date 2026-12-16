@@ -27,9 +27,9 @@ def encode_history(events: Sequence[Event], tokenizer, fmt: TextFormat) -> Encod
     """When too long, the oldest events are dropped at event boundaries."""
     cls_id = tokenizer.convert_tokens_to_ids(CLS)
     pieces = [
-        tokenizer(event_to_string(e, fmt.structured), add_special_tokens=False)["input_ids"][
-            : fmt.max_length - 1
-        ]
+        tokenizer(
+            event_to_string(e, fmt.structured, fmt.history_aspects), add_special_tokens=False
+        )["input_ids"][: fmt.max_length - 1]
         + [cls_id]
         for e in events
     ]

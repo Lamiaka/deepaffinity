@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from .item_features import extract_aspects, split_category
+
 
 def read_jsonl(path: str | Path) -> Iterator[dict]:
     opener = gzip.open if str(path).endswith(".gz") else open
@@ -51,8 +53,18 @@ def _merge_aspects(dicts: list[dict[str, str]]) -> tuple[dict[str, str], int]:
     return merged, dropped
 
 
-def load_2018(reviews_path: str, meta_path: str, aspect_map: dict[str, str]) -> pd.DataFrame:
+def load_2018(
+    reviews_path: str,
+    meta_path: str,
+    aspect_map: dict[str, str],
+    item_features: bool = False,
+    max_description_chars: int = 100,
+) -> pd.DataFrame:
     """aspect_map maps style keys to aspect names, e.g. {"Size:": "size", "Color:": "color"}.
+
+    item_features: drop the `feature` bullets that the dumps copy into `category`, and turn
+    them into context aspects (material, sole, closure, care, origin, description); see
+    item_features.py. Off = categories and aspects exactly as before.
 
     The 2018 dumps copy one review across the variants of an article (same reviewer, time and
     text, different size/colour). Such copies are collapsed into ONE purchase of that article;
@@ -61,7 +73,11 @@ def load_2018(reviews_path: str, meta_path: str, aspect_map: dict[str, str]) -> 
     """
     meta = {}
     for m in read_jsonl(meta_path):
-        meta[m["asin"]] = (m.get("title", ""), _clean(m.get("brand")), _category(m.get("category")))
+        cats, extra = m.get("category"), {}
+        if item_features:
+            cats = split_category(cats, m.get("feature"))
+            extra = extract_aspects(m.get("feature"), m.get("description"), max_description_chars)
+        meta[m["asin"]] = (m.get("title", ""), _clean(m.get("brand")), _category(cats), extra)
     groups: dict[tuple, list] = {}
     n_reviews = n_no_meta = 0
     for r in read_jsonl(reviews_path):
@@ -70,8 +86,8 @@ def load_2018(reviews_path: str, meta_path: str, aspect_map: dict[str, str]) -> 
         if not item or "unixReviewTime" not in r:
             n_no_meta += 1
             continue
-        title, brand, cat = item
-        aspects = {}
+        title, brand, cat, extra = item
+        aspects = dict(extra)  # context aspects; the purchase's own style/brand win
         for k, name in aspect_map.items():
             v = _clean((r.get("style") or {}).get(k))
             if v:

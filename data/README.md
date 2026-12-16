@@ -61,7 +61,7 @@ Face on first use.
 | `event_type` | str | `purchase` or `query` |
 | `text` | str | item title or query, max 200 chars |
 | `category` | str | category path joined by ` > `; with `data.category_min_items` cut to the learnt taxonomy (`common/taxonomy.json`, lab book 011): Amazon 2018 paths often end in product bullet points that identify single items |
-| `aspects` | str | JSON object, normalised lower-case values, e.g. `{"brand": "acme", "size": "m"}` |
+| `aspects` | str | JSON object, normalised lower-case values, e.g. `{"brand": "acme", "size": "m"}`. Target aspects (`data.aspects`) are predicted; with `data.item_features` the events also carry context aspects (`data.context_aspects`: material, sole, closure, care, origin, description) taken from the metadata `feature` bullets, shown on history events only if listed in `model.history_aspects` (lab book 012-014) |
 
 ## Task definition
 

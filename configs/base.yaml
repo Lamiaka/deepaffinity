@@ -15,6 +15,10 @@ data:
                             # v2 = also merge spellings (x-large=xl, gray=grey, 8 b(m) us=8)
                             # v3 = v2 minus a brand rule that mangled "Byredo" -> "redo"
                             #      (use v3 for new data versions; v2 kept for v1-norm)
+  # item_features: true      # amazon2018: drop category levels copied from `feature` bullets and
+                            # store them as context aspects (lab book 012)
+  # context_aspects: [material, sole, closure, care, origin, description]  # kept on events,
+                            # shown on history only via model.history_aspects, never predicted
   # category_min_items: 10   # optional: cut category paths to the longest prefix under which
                             # >= N distinct items were bought in training (drops Amazon's
                             # bullet-point "levels"); unset = paths as in the source (lab book 011)
@@ -51,6 +55,8 @@ model:
   tokenizer: null           # null = backbone's tokenizer
   max_length: 1024          # paper: 2048
   structured: true          # false = plain-text stringification ablation
+  # history_aspects: [brand, size, color]  # aspects shown on history events (unset = all the
+                            # event has); context aspects appear only if listed here
   category_dim: 64
   gradient_checkpointing: true
 
