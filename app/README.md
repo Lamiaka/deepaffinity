@@ -35,7 +35,7 @@ uv run streamlit run app/dashboard.py
 ```
 
 Pages: **Training** (loss / lr curves and parameter diffs from MLflow), **Evaluation**
-(F1 per policy x model from `outputs/**/results.json` or MLflow eval runs), **Models** (registry
+(F1 per policy x model from `outputs/**/results.json` or MLflow eval runs), **Error analysis** (from `da-analyze`: F1 by history length, repeat vs new value and category support; then the failed predictions themselves: model vs baseline outcomes, most frequent gold → predicted mistakes, over-predicted values, categories where the model trails the baseline, and example targets with the user's purchase history), **Models** (registry
 versions with their champion / challenger aliases and gate / Hub tags), **Data** (stage
 manifests, eval-set sizes, label vocabularies) and **Users** (sample train or eval users, show
 their history with the cutoff and targets; pick a checkpoint in the sidebar to see top-k

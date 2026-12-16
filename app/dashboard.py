@@ -14,6 +14,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 from mlflow import MlflowClient
@@ -185,6 +186,90 @@ def checkpoints() -> list[str]:
     return [str(p.parent.relative_to(ROOT)) for p in found]
 
 
+# ----------------------------------------------------------------------------- error analysis
+# fixed colour per model (never by rank), so a model keeps its colour across charts and runs
+MODEL_COLORS = {
+    "DeepAffinity": "#257de0",
+    "MCV": "#f47230",
+    "PMCV": "#00b894",
+    "MRV": "#f2a600",
+    "DeepAffinity-abstain": "#6a4ce2",
+}
+SLICES = [
+    ("history", "By history length (past purchases before the cutoff)"),
+    ("repeat", "Repeat vs new value (did the user buy the gold value before?)"),
+    ("category_support", "By category support (training purchases on the exact path)"),
+]
+
+
+def model_order(models) -> list[str]:
+    models = set(models)
+    return [m for m in MODEL_COLORS if m in models] + sorted(models - set(MODEL_COLORS))
+
+
+def slice_chart(t: pd.DataFrame, by: str, order: list[str], models: list[str]):
+    """Grouped bars: F1 per segment, one bar per model."""
+    import altair as alt
+
+    return (
+        alt.Chart(t)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X(f"{by}:N", sort=order, title=None, axis=alt.Axis(labelAngle=0)),
+            xOffset=alt.XOffset("model:N", sort=models),
+            y=alt.Y("f1:Q", title="micro-F1"),
+            color=alt.Color(
+                "model:N",
+                sort=models,
+                scale=alt.Scale(
+                    domain=models, range=[MODEL_COLORS.get(m, "#888888") for m in models]
+                ),
+                legend=alt.Legend(orient="top", title=None),
+            ),
+            tooltip=[
+                by,
+                "model",
+                alt.Tooltip("f1:Q", format=".3f"),
+                alt.Tooltip("n:Q", title="targets"),
+            ],
+        )
+        .properties(height=260)
+    )
+
+
+@st.cache_data
+def analysis_predictions(path: str, policy: str) -> pd.DataFrame:
+    from deepaffinity.evaluation.analysis import read_predictions
+
+    return read_predictions(path, policy)
+
+
+@st.cache_data
+def config_for_run(run_name: str) -> str | None:
+    """The config whose run_name made this analysis (its data version holds the users)."""
+    for p in sorted((ROOT / "configs").glob("*.yaml")):
+        rel = str(p.relative_to(ROOT))
+        try:
+            if load_config(rel).run_name == run_name:
+                return rel
+        except Exception:  # noqa: BLE001 - a broken config must not break the page
+            continue
+    return None
+
+
+def outcome(df: pd.DataFrame) -> pd.Series:
+    from deepaffinity.features import UNK
+
+    made = df.pred.notna() & (df.pred != UNK)
+    return pd.Series(
+        np.select([~made, df.pred == df.gold], ["abstained", "correct"], "wrong"), index=df.index
+    )
+
+
+def leaf(category: str) -> str:
+    return category.rsplit(" > ", 1)[-1]
+
+
 # ----------------------------------------------------------------------------- sidebar
 configs = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "configs").glob("*.yaml"))
 preferred = "configs/fashion_5core.yaml"
@@ -194,7 +279,10 @@ cfg = load_config(cfg_path)
 layout = Layout.from_cfg(cfg)
 aspects = list(cfg.data.aspects)
 st.sidebar.caption(f"Data: `{layout.root}`  \nRun name: `{cfg.run_name}`")
-page = st.sidebar.radio("Page", ["Training", "Evaluation", "Models", "Data", "Users", "Playground"])
+page = st.sidebar.radio(
+    "Page",
+    ["Training", "Evaluation", "Error analysis", "Models", "Data", "Users", "Playground"],
+)
 
 uri = tracking_uri(cfg) or "sqlite:///mlflow.db"
 
@@ -268,6 +356,229 @@ elif page == "Evaluation":
     st.bar_chart(df.pivot_table(index="policy", columns="model", values=metric))
     st.subheader("All metrics")
     st.dataframe(df, width="stretch", hide_index=True)
+
+# ----------------------------------------------------------------------------- error analysis
+elif page == "Error analysis":
+    from deepaffinity.evaluation.analysis import HISTORY_LABELS, KEYS, SUPPORT_LABELS
+
+    st.header("Error analysis")
+    files = sorted(ROOT.glob("outputs/analysis/*/analysis.json"))
+    if not files:
+        st.info(f"No analysis yet. Run `da-analyze {cfg_path}` after `da-evaluate`.")
+        st.stop()
+    names = [p.parent.name for p in files]
+    run = st.selectbox(
+        "Analysis (outputs/analysis/<run>)",
+        names,
+        index=names.index(cfg.run_name) if cfg.run_name in names else len(names) - 1,
+    )
+    rep = json.loads(files[names.index(run)].read_text())
+    st.caption(
+        f"Policy `{rep['policy']}` · predictions `{rep['predictions']}` · micro-F1 with gold "
+        "<unk> excluded; a predicted <unk> is an abstention. Made by `da-analyze`."
+    )
+    overall = pd.DataFrame(rep["overall"])
+    all_models = model_order(overall.model)
+    ea_aspects = sorted(set(overall.aspect) - {"mean"})
+    slices_tab, errors_tab = st.tabs(
+        ["Where it fails (slices)", "What it gets wrong (predictions)"]
+    )
+
+    with slices_tab:
+        models = st.multiselect(
+            "Models",
+            all_models,
+            default=[m for m in ("DeepAffinity", "MCV", "PMCV") if m in all_models] or all_models,
+        )
+        if not models:
+            st.stop()
+        st.subheader("Overall")
+        wide = overall[overall.model.isin(models)].pivot_table(
+            index="aspect", columns="model", values="f1"
+        )[models]
+        st.dataframe(
+            wide.style.format("{:.3f}").highlight_max(axis=1, color="#cfe8cf"), width="stretch"
+        )
+        if "compare" in rep:
+            c = rep["compare"]
+            st.metric(
+                f"{c['model']}: difference in mean F1 vs `{Path(c['with']).name}`",
+                f"{c['delta']:+.4f}",
+                help="Paired bootstrap over users on the same eval rows (da-analyze compare=).",
+            )
+            st.caption(
+                f"95% CI [{c['ci95_low']:+.4f}, {c['ci95_high']:+.4f}] · {c['n_users']:,} users · "
+                f"{c['n_boot']:,} resamples · P(delta <= 0) = {c['p_le_0']:.3f}"
+            )
+        aspect = st.radio("Aspect", ["mean", *ea_aspects], horizontal=True)
+        orders = {
+            "history": HISTORY_LABELS,
+            "repeat": ["repeat", "new"],
+            "category_support": SUPPORT_LABELS,
+        }
+        for by, title in SLICES:
+            if by not in rep:
+                continue
+            t = pd.DataFrame(rep[by])
+            t = t[t.model.isin(models) & (t.aspect == aspect)]
+            st.subheader(title)
+            left, right = st.columns([3, 1])
+            left.altair_chart(slice_chart(t, by, orders[by], models), width="stretch")
+            n = t[t.model == models[0]].set_index(by).n.reindex(orders[by]).fillna(0).astype(int)
+            sizes = pd.DataFrame({"targets": n, "share": n / max(n.sum(), 1)})
+            right.dataframe(sizes.style.format({"share": "{:.1%}"}), width="stretch")
+            with right.expander("Table"):
+                st.dataframe(
+                    t.pivot_table(index=by, columns="model", values="f1", observed=True)
+                    .reindex(orders[by])[models]
+                    .style.format("{:.3f}"),
+                    width="stretch",
+                )
+
+    with errors_tab:
+        pred_path = Path(rep["predictions"])
+        if pred_path.is_dir():
+            pred_path = pred_path / "predictions.parquet"
+        if not pred_path.exists():
+            st.info(f"`{pred_path}` is missing: re-run `da-evaluate` for this run.")
+            st.stop()
+        df = analysis_predictions(str(pred_path), rep["policy"])
+        c1, c2, c3 = st.columns(3)
+        model = c1.selectbox(
+            "Model",
+            all_models,
+            index=all_models.index("DeepAffinity") if "DeepAffinity" in all_models else 0,
+        )
+        others = [m for m in all_models if m != model]
+        base = c2.selectbox("Baseline", others, index=others.index("MCV") if "MCV" in others else 0)
+        asp = c3.selectbox("Aspect", ea_aspects)
+        m = df[(df.model == model) & (df.aspect == asp)].reset_index(drop=True)
+        b = df[(df.model == base) & (df.aspect == asp)].reset_index(drop=True)
+        if len(m) != len(b) or not (m[KEYS].to_numpy() == b[KEYS].to_numpy()).all():
+            st.error("Model and baseline were not scored on the same rows.")
+            st.stop()
+        m["outcome"], m["baseline_pred"], m["baseline_outcome"] = outcome(m), b.pred, outcome(b)
+        m["leaf"] = m.category.map(leaf)
+
+        shares = m.outcome.value_counts(normalize=True)
+        cols = st.columns(4)
+        cols[0].metric("Targets", f"{len(m):,}")
+        for col, o in zip(cols[1:], ["correct", "wrong", "abstained"], strict=True):
+            col.metric(o.capitalize(), f"{shares.get(o, 0):.1%}")
+
+        st.subheader(f"{model} vs {base}")
+        st.caption("Rows: the model's outcome. Columns: the baseline's outcome on the same target.")
+        st.dataframe(
+            pd.crosstab(m.outcome, m.baseline_outcome, margins=True, margins_name="total"),
+            width="stretch",
+        )
+
+        wrong = m[m.outcome == "wrong"]
+        left, right = st.columns(2)
+        with left:
+            st.subheader("Most frequent mistakes")
+            pairs = (
+                wrong.groupby(["gold", "pred"])
+                .size()
+                .rename("count")
+                .reset_index()
+                .sort_values("count", ascending=False)
+                .head(30)
+            )
+            pairs["share of errors"] = pairs["count"] / max(len(wrong), 1)
+            st.dataframe(
+                pairs.style.format({"share of errors": "{:.1%}"}), width="stretch", hide_index=True
+            )
+        with right:
+            st.subheader("Over-predicted values")
+            st.caption("How often a value is predicted vs how often it is the gold value.")
+            made = m[m.outcome != "abstained"]
+            freq = (
+                pd.DataFrame({"predicted": made.pred.value_counts(), "gold": m.gold.value_counts()})
+                .fillna(0)
+                .astype(int)
+            )
+            freq["predicted / gold"] = freq.predicted / freq.gold.clip(lower=1)
+            freq["precision"] = made[made.outcome == "correct"].pred.value_counts().reindex(
+                freq.index
+            ).fillna(0) / freq.predicted.clip(lower=1)
+            st.dataframe(
+                freq.sort_values("predicted", ascending=False)
+                .head(30)
+                .style.format({"predicted / gold": "{:.1f}", "precision": "{:.1%}"}),
+                width="stretch",
+            )
+
+        st.subheader("Categories where the model trails the baseline most")
+        min_n = st.slider("Minimum targets per category", 10, 500, 50, step=10)
+        per_cat = (
+            m.assign(model_hit=m.outcome == "correct", baseline_hit=m.baseline_outcome == "correct")
+            .groupby("category")
+            .agg(
+                targets=("gold", "size"),
+                model_hit=("model_hit", "mean"),
+                baseline_hit=("baseline_hit", "mean"),
+            )
+        )
+        per_cat = per_cat[per_cat.targets >= min_n]
+        per_cat["difference"] = per_cat.model_hit - per_cat.baseline_hit
+        st.dataframe(
+            per_cat.sort_values("difference")
+            .head(30)
+            .style.format(
+                {"model_hit": "{:.1%}", "baseline_hit": "{:.1%}", "difference": "{:+.1%}"}
+            ),
+            width="stretch",
+        )
+        st.caption("Hit rate = share of targets predicted exactly right (recall).")
+
+        st.subheader("Examples")
+        kinds = {
+            f"{model} wrong, {base} right": (m.outcome != "correct")
+            & (m.baseline_outcome == "correct"),
+            "both wrong": (m.outcome != "correct") & (m.baseline_outcome != "correct"),
+            f"{model} right, {base} wrong": (m.outcome == "correct")
+            & (m.baseline_outcome != "correct"),
+        }
+        kind = st.radio("Show", list(kinds), horizontal=True)
+        pool = m[kinds[kind]]
+        st.caption(f"{len(pool):,} targets of this kind; showing a random 200.")
+        sample = pool.sample(min(200, len(pool)), random_state=0) if len(pool) else pool
+        shown = sample[
+            ["user_id", "cutoff_ts", "leaf", "gold", "pred", "baseline_pred", "n_history"]
+        ].rename(columns={"pred": f"{model}", "baseline_pred": f"{base}"})
+        shown.insert(2, "cutoff (UTC)", shown.pop("cutoff_ts").map(fmt_ts))
+        sel = st.dataframe(
+            shown, width="stretch", hide_index=True, on_select="rerun", selection_mode="single-row"
+        )
+        rows = sel.selection.rows if sel is not None else []
+        if not rows:
+            st.caption("Select a row to see that user's purchase history.")
+        else:
+            ex = sample.iloc[rows[0]]
+            run_cfg_path = config_for_run(run) or cfg_path
+            run_cfg = load_config(run_cfg_path)
+            events_path = Layout.from_cfg(run_cfg).events
+            if not events_path.exists():
+                st.info(f"`{events_path}` is missing (data of `{run_cfg_path}`).")
+            else:
+                records = user_events(str(events_path), ex.user_id)
+                hist = history_frame(records, list(run_cfg.data.aspects), int(ex.cutoff_ts))
+                st.markdown(
+                    f"**{ex.user_id}** · target category `{ex.category}` · gold {asp} "
+                    f"**{ex.gold}** · {model} **{ex.pred}** · {base} **{ex.baseline_pred}**"
+                )
+
+                def mark(row):
+                    hit = str(row.get(asp, "")).strip().lower() == str(ex.gold).lower()
+                    return ["background-color: #cfe8cf" if hit else "" for _ in row]
+
+                st.dataframe(hist.style.apply(mark, axis=1), width="stretch", hide_index=True)
+                st.caption(
+                    f"Data: `{run_cfg_path}`. Rows with part = future are at or after the cutoff "
+                    f"(the targets come from there). Green: the {asp} equals the gold value "
+                    "(raw text compared, so normalised variants are not marked)."
+                )
 
 # ----------------------------------------------------------------------------- models
 elif page == "Models":
