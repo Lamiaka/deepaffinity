@@ -91,6 +91,20 @@ class SplitSpec:
             cands = [c for c in cands if c >= self.max_cutoff_ts]
         return cands
 
+    def user_cutoff(self, user_id: str, events: Sequence[Event]) -> int | None:
+        """The user's evaluation cutoff (None if no eligible one); seeded per user."""
+        cands = self.candidate_cutoffs(events)
+        if not cands:
+            return None
+        return random.Random(f"{self.seed}:cutoff:{user_id}").choice(cands)
+
+    def eval_set_key(self, user_id: str) -> int:
+        """Per-user rank for frozen eval sets: the smallest keys are kept. Depends only on the
+        user's own id, so other users joining or leaving the data never change who is in."""
+        return int.from_bytes(
+            hashlib.sha256(f"{self.seed}:evalset:{user_id}".encode()).digest()[:8]
+        )
+
     def eval_cutoffs(
         self, histories: Mapping[str, Sequence[Event]], max_users: int | None
     ) -> pd.DataFrame:
@@ -100,10 +114,11 @@ class SplitSpec:
             users = [u for u in users if self.is_eval_user(u)]
         rows = []
         for u in users:
-            cands = self.candidate_cutoffs(histories[u])
-            if cands:
-                rng = random.Random(f"{self.seed}:cutoff:{u}")
-                rows.append((u, rng.choice(cands)))
+            cutoff = self.user_cutoff(u, histories[u])
+            if cutoff is not None:
+                rows.append((u, cutoff))
+        # NB: sample() picks list POSITIONS, so one user more or less anywhere in the data
+        # reshuffles most of the sample. Frozen eval sets (eval_set.py) avoid this.
         if max_users and len(rows) > max_users:
             rows = sorted(random.Random(self.seed).sample(rows, max_users))
         return pd.DataFrame(rows, columns=["user_id", "cutoff_ts"])

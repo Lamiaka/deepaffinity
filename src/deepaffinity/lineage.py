@@ -72,7 +72,7 @@ def data_lineage(layout, stages: list[str], eval_policies: list[str] | None = No
     out: dict[str, Any] = {"root": str(layout.root)}
     for stage in stages:
         if stage == "eval":
-            ev = stage_lineage(layout.root / "eval", STAGE_FILES["eval"])
+            ev = stage_lineage(layout.eval_root, STAGE_FILES["eval"])
             if ev is not None:
                 ev["policies"] = {
                     name: stage_lineage(layout.eval_dir(name), ["examples.parquet"])

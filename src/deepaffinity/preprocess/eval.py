@@ -4,6 +4,8 @@ Evaluation users and their history cutoffs are drawn ONCE (eval/users.parquet: u
 cutoff_ts) according to data.split (see split.py):
   temporal       every eligible user, cutoff = data.split_ts
   random_cutoff  held-out users only (never trained on), each with a seeded random cutoff
+  preprocess.eval_set=<name>  a FROZEN set of users and cutoffs (eval_set.py, da-eval-set),
+               shared by every data version with the same split; written to eval/set-<name>/
 Every target policy in the grid is then applied to those same users and cutoffs, so results
 across policies compare the same population. Gold values go through the frozen TRAINING
 vocabulary; values outside it become "<unk>" (kept, and reported separately by metrics).
@@ -19,6 +21,7 @@ import pandas as pd
 
 from ..config import load_config
 from ..features import UNK, LabelSpace
+from . import eval_set
 from .common import load_histories
 from .layout import Layout
 from .manifest import read_manifest, warn, write_manifest
@@ -39,7 +42,21 @@ def run(cfg) -> dict[str, dict]:
     histories = load_histories(layout.events)
     data_end = common["stats"]["ts_max"]
 
-    cutoffs = split.eval_cutoffs(histories, cfg.preprocess.get("eval_max_users"))
+    frozen = None
+    if layout.eval_set:
+        cutoffs, meta = eval_set.load(cfg, layout.eval_set, split)
+        present = cutoffs.user_id.isin(histories.keys())
+        frozen = {
+            "name": layout.eval_set,
+            "sha256": meta["sha256"],
+            "users": len(cutoffs),
+            "users_missing_in_data": int((~present).sum()),
+        }
+        if not present.all():
+            warn(f"{frozen['users_missing_in_data']} eval-set users are not in this data version")
+        cutoffs = cutoffs[present].reset_index(drop=True)
+    else:
+        cutoffs = split.eval_cutoffs(histories, cfg.preprocess.get("eval_max_users"))
     if split.mode != "temporal":
         trained = set(split.train_users(histories))
         assert not trained & set(cutoffs.user_id), "evaluation user also used for training"
@@ -48,15 +65,13 @@ def run(cfg) -> dict[str, dict]:
             "no evaluation users: nobody has history before a cutoff and a purchase after it. "
             "Check data.split."
         )
-    eval_root = layout.eval_dir("_").parent
+    eval_root = layout.eval_root
     eval_root.mkdir(parents=True, exist_ok=True)
     cutoffs.to_parquet(eval_root / "users.parquet", index=False)
-    write_manifest(
-        eval_root,
-        "eval_users",
-        {"users": len(cutoffs), "split": split.to_dict()},
-        files=["users.parquet"],
-    )
+    users_info = {"users": len(cutoffs), "split": split.to_dict()}
+    if frozen:
+        users_info["eval_set"] = frozen
+    write_manifest(eval_root, "eval_users", users_info, files=["users.parquet"])
 
     out = {}
     for pcfg in cfg.preprocess.eval_policies:

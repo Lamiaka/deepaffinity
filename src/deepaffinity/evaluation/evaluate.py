@@ -70,7 +70,7 @@ def _score(examples: pd.DataFrame, histories, predict_user, rows: list | None = 
 
 
 def _embed_eval_users(cfg, layout, histories, pred) -> dict[tuple[str, int], object]:
-    users = pd.read_parquet(layout.root / "eval" / "users.parquet")
+    users = pd.read_parquet(layout.eval_root / "users.parquet")
     keys = [(u, int(c)) for u, c in zip(users.user_id, users.cutoff_ts, strict=True)]
     batch = int(cfg.eval.get("batch_size", 32))
     out = {}

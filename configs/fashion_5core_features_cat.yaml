@@ -16,3 +16,12 @@ data:
   context_aspects: [material, sole, closure, care, origin, description]
 model:
   history_aspects: [brand, size, color]
+# Scored on the frozen eval set fixed20k (da-eval-set; 2026-12-16), shared with 011, 013, 014:
+# the version's own sampled eval set (eval/, 10k users) shares only ~37% of its users with
+# v4-cleancat's, because one event more or less reshuffles random.sample.
+preprocess:
+  eval_set: fixed20k
+eval:
+  output_dir: outputs/eval/fixed20k/${run_name}
+gate:
+  output_dir: outputs/gate/fixed20k/${run_name}

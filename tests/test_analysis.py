@@ -69,3 +69,31 @@ def test_bootstrap_resamples_users_not_rows():
     r = paired_bootstrap(a, b, n_boot=500)
     assert r["n_users"] == 51 and r["ci95_high"] == pytest.approx(0, abs=1e-9)
     assert r["delta"] == pytest.approx(-0.5)
+
+
+def test_match_rows_across_data_versions():
+    from deepaffinity.evaluation.analysis import match_rows, paired_bootstrap
+
+    def frame(cats, preds, users):
+        return pd.DataFrame(
+            {
+                "policy": "p",
+                "model": "DeepAffinity",
+                "user_id": users,
+                "cutoff_ts": 1,
+                "aspect": "brand",
+                "category": cats,
+                "gold": "acme",
+                "pred": preds,
+                "raw": preds,
+                "n_history": 2,
+            }
+        )
+
+    a = frame(["A > long > path", "B"], ["acme", "x"], ["u1", "u2"])
+    b = frame(["A", "B", "C"], ["x", "acme", "acme"], ["u1", "u2", "u3"])  # u3 only in b
+    left, right, info = match_rows(a, b)
+    assert info == {"matched_rows": 2, "rows_this": 2, "rows_compared": 3}
+    assert list(right.category) == list(left.category)  # a's categories on both sides
+    assert list(right.pred) == ["x", "acme"]
+    assert paired_bootstrap(left, right, n_boot=10)["delta"] == 0.0

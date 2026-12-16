@@ -72,6 +72,15 @@ so they live in preprocessing only.
   global date `data.split_ts`) or `random_cutoff` (a seeded share of users is held out and
   never trained on; each held-out user gets their own random cutoff; optional
   `max_cutoff_ts` caps training at a date and puts all cutoffs after it).
+* **Evaluation users**: by default `da-preprocess-eval` samples `preprocess.eval_max_users`
+  held-out users with `random.sample`. That picks list positions, so a data version with a few
+  events more or less gets a mostly different sample (v4-cleancat and v5-featcat share only
+  37% of their eval users). To compare data versions on the same users, draw a **frozen eval
+  set** once with `da-eval-set <config> name=fixed20k max_users=20000` (held-out users ranked
+  by a per-user hash, usual per-user cutoffs; written to `data/eval_sets/fixed20k.parquet` +
+  `.json`, committed to git) and set `preprocess.eval_set: fixed20k`. The eval stage then
+  writes to `eval/set-fixed20k/` next to the version's own sample, so nothing is overwritten.
+  Since 012 every experiment uses `fixed20k`.
 * **Unknown values**: every aspect vocabulary starts with `<unk>`. Rare or unseen values are
   trained as `<unk>`; at evaluation, predicting `<unk>` is an abstention, the main F1 uses
   in-vocabulary targets (paper-comparable) and `gold_unk_rate` / `f1_incl_unk` report the rest.

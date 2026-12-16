@@ -109,3 +109,22 @@ def test_split_change_is_detected(random_run):
     bad = OmegaConf.merge(random_run, {"data": {"split": {"eval_user_frac": 0.5}}})
     with pytest.raises(ValueError, match="data.split"):
         prep_train.run(bad)
+
+
+def test_frozen_eval_set_replaces_the_sample(random_run, tmp_path):
+    from deepaffinity.preprocess import eval_set
+
+    cfg = OmegaConf.merge(
+        random_run, {"preprocess": {"eval_set": "frz", "eval_sets_dir": str(tmp_path)}}
+    )
+    eval_set.build(cfg, "frz", 5)
+    sampled = Layout.from_cfg(random_run)
+    before = pd.read_parquet(sampled.eval_root / "users.parquet")
+    prep_eval.run(cfg)
+    layout = Layout.from_cfg(cfg)
+    assert layout.eval_root == sampled.eval_root / "set-frz"
+    frozen = pd.read_parquet(tmp_path / "frz.parquet")
+    assert pd.read_parquet(layout.eval_root / "users.parquet").equals(frozen)
+    # the version's own sampled eval set is left as it was
+    assert pd.read_parquet(sampled.eval_root / "users.parquet").equals(before)
+    assert (layout.eval_dir("h24h_any") / "examples.parquet").exists()

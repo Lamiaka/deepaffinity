@@ -362,17 +362,19 @@ elif page == "Error analysis":
     from deepaffinity.evaluation.analysis import HISTORY_LABELS, KEYS, SUPPORT_LABELS
 
     st.header("Error analysis")
-    files = sorted(ROOT.glob("outputs/analysis/*/analysis.json"))
+    files = sorted(ROOT.glob("outputs/analysis/**/analysis.json"))
     if not files:
         st.info(f"No analysis yet. Run `da-analyze {cfg_path}` after `da-evaluate`.")
         st.stop()
-    names = [p.parent.name for p in files]
-    run = st.selectbox(
-        "Analysis (outputs/analysis/<run>)",
+    names = [str(p.parent.relative_to(ROOT / "outputs/analysis")) for p in files]
+    mine = str(Path(*([layout.eval_set] if layout.eval_set else []), cfg.run_name))
+    choice = st.selectbox(
+        "Analysis (outputs/analysis/[<eval set>/]<run>)",
         names,
-        index=names.index(cfg.run_name) if cfg.run_name in names else len(names) - 1,
+        index=names.index(mine) if mine in names else len(names) - 1,
     )
-    rep = json.loads(files[names.index(run)].read_text())
+    run = Path(choice).name
+    rep = json.loads(files[names.index(choice)].read_text())
     st.caption(
         f"Policy `{rep['policy']}` · predictions `{rep['predictions']}` · micro-F1 with gold "
         "<unk> excluded; a predicted <unk> is an abstention. Made by `da-analyze`."
@@ -598,18 +600,21 @@ elif page == "Models":
 # ----------------------------------------------------------------------------- data
 elif page == "Data":
     st.header("Preprocessed data")
-    for stage in ["common", "train", "eval"]:
-        man = read_json(layout.root / stage / "manifest.json")
+    stage_dirs = {"common": layout.common, "train": layout.train, "eval": layout.eval_root}
+    if layout.eval_set:
+        st.caption(f"Frozen eval set `{layout.eval_set}`: `{layout.eval_root}`")
+    for stage, stage_dir in stage_dirs.items():
+        man = read_json(stage_dir / "manifest.json")
         with st.expander(
             f"{stage}: " + ("missing" if man is None else man.get("created", "")),
             expanded=stage in ("common", "train"),
         ):
             if man:
                 st.json(man)
-    pol = [p.name for p in sorted((layout.root / "eval").glob("*/")) if p.is_dir()]
+    pol = [p.parent.name for p in sorted(layout.eval_root.glob("*/examples.parquet"))]
     rows = []
     for name in pol:
-        man = read_json(layout.root / "eval" / name / "manifest.json") or {}
+        man = read_json(layout.eval_dir(name) / "manifest.json") or {}
         s = man.get("stats", {})
         rows.append(
             {
@@ -670,7 +675,7 @@ elif page == "Playground":
             },
         ]
     else:
-        eval_path = layout.root / "eval" / "users.parquet"
+        eval_path = layout.eval_root / "users.parquet"
         if src == "train user":
             if not layout.shards.exists():
                 st.info("Run da-preprocess-train for this config first.")
@@ -934,7 +939,7 @@ else:
             st.stop()
         pool = user_ids(str(layout.shards))
     else:
-        users_path = layout.root / "eval" / "users.parquet"
+        users_path = layout.eval_root / "users.parquet"
         if not users_path.exists():
             st.info("Run da-preprocess-eval first.")
             st.stop()

@@ -181,8 +181,9 @@ def archive(cfg, checkpoint: str | None = None, dest: Path | None = None) -> Pat
     if gate_dir:
         _copy(Path(gate_dir) / "gate_report.json", out / "gate_report.json")
     layout = Layout.from_cfg(cfg)
-    for stage in ("common", "train", "eval"):
-        _copy(layout.root / stage / "manifest.json", out / "manifests" / f"{stage}.json")
+    stage_dirs = {"common": layout.common, "train": layout.train, "eval": layout.eval_root}
+    for stage, d in stage_dirs.items():
+        _copy(d / "manifest.json", out / "manifests" / f"{stage}.json")
     lin = read_bundle_lineage(checkpoint)
     run_id = _mlflow_exports(cfg, lin.get("mlflow_run_id"), out)
     summary = {

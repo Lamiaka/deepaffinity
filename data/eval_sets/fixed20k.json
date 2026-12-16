@@ -1,0 +1,25 @@
+{
+ "name": "fixed20k",
+ "created": "2026-12-16T19:31:22Z",
+ "git": "2bbc906160b6c092e052d045e92e270711900b53",
+ "split": {
+  "mode": "random_cutoff",
+  "split_ts": 1530403200,
+  "eval_user_frac": 0.1,
+  "max_cutoff_ts": null,
+  "seed": 0
+ },
+ "max_users": 20000,
+ "eligible_users": 28153,
+ "users": 20000,
+ "cutoff_range": [
+  1182988800,
+  1538265600
+ ],
+ "drawn_from": {
+  "events": "data/processed/fashion_5core/v5-featcat/common/events.parquet",
+  "events_sha256": "049fdcd671d700920d42ed80ca11e781655626977d7682cbb1d31bca5a01665f"
+ },
+ "selection": "held-out users with an eligible cutoff; smallest sha256(seed:evalset:user)",
+ "sha256": "240a6a7895c14503cf9327c4cb32e549231b4252972d331e72eb4118879a65b7"
+}

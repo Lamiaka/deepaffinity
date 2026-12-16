@@ -6,6 +6,7 @@ __pycache__/
 # large or local-only artefacts
 data/*
 !data/README.md
+!data/eval_sets/
 checkpoints/
 models/
 mlruns/

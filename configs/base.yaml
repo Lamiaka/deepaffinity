@@ -47,6 +47,11 @@ preprocess:
     - {name: h30d_w30d, horizon_hours: 720, window_days: 30, selection: first}
     - {name: h24h_w7d_all, horizon_hours: 24, window_days: 7, selection: all}
   eval_max_users: 1000      # sampled ONCE, shared by all policies (paper: 1K / 20K samples)
+  # eval_set: fixed20k      # optional FROZEN users + cutoffs (da-eval-set, random_cutoff only):
+  #                         # replaces the eval_max_users sample, identical across data versions
+  #                         # with the same split; eval stage goes to eval/set-<name>/. Set
+  #                         # eval.output_dir / gate.output_dir per set too (see 012's config).
+  # eval_sets_dir: data/eval_sets   # where frozen sets live (committed to git)
 
 model:
   backbone: models/SmolLM2-135M          # local folder the model is loaded from

@@ -13,8 +13,11 @@ abstention) broken down by
   deepest level an item identifier; MCV then looks the item up rather than predicting.
 
 With compare=, a paired bootstrap over users gives a 95% interval for the difference in mean
-F1 between this model and the compared one (same eval set required). Results go to
-outputs/analysis/<run_name>/analysis.json and are printed as tables.
+F1 between this model and the compared one. On the same eval set the rows match exactly. Across
+data versions (e.g. both scored on one frozen eval set, preprocess.eval_set, each with its own
+preprocessing), rows are matched on user, cutoff, aspect and gold value (category text may
+differ); unmatched rows are dropped and counted. Results go to
+outputs/analysis/[<eval_set>/]<run_name>/analysis.json and are printed as tables.
 """
 
 from __future__ import annotations
@@ -149,6 +152,22 @@ def paired_bootstrap(
     }
 
 
+def match_rows(a: pd.DataFrame, b: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
+    """Same targets in two prediction frames (one model each) from different data versions:
+    join on user, cutoff, aspect, gold and the target's rank within them; a's category is kept
+    on both so the pair passes paired_bootstrap's row check."""
+    keys = ["user_id", "cutoff_ts", "aspect", "gold"]
+    a = a.assign(_k=a.groupby(keys).cumcount())
+    b = b.assign(_k=b.groupby(keys).cumcount())
+    m = a.reset_index(drop=True).merge(
+        b.drop(columns=["category"]), on=[*keys, "_k"], suffixes=("", "_b")
+    )
+    left = m[a.columns.drop("_k")]
+    right = left.assign(**{c: m[f"{c}_b"] for c in b.columns if f"{c}_b" in m.columns})
+    info = {"matched_rows": len(m), "rows_this": len(a), "rows_compared": len(b)}
+    return left.reset_index(drop=True), right[left.columns].reset_index(drop=True), info
+
+
 def _wide(t: pd.DataFrame, by: str) -> pd.DataFrame:
     return t.pivot_table(index=["aspect", by], columns="model", values="f1", observed=True)
 
@@ -184,7 +203,19 @@ def analyze(
         model = cfg.gate.model
         mine = df[df.model == model].reset_index(drop=True)[other.columns]
         theirs = other[other.model == model].reset_index(drop=True)
-        out["compare"] = {"with": str(compare), "model": model, **paired_bootstrap(mine, theirs)}
+        same = len(mine) == len(theirs) and (mine[KEYS].to_numpy() == theirs[KEYS].to_numpy()).all()
+        info = {"matched_rows": len(mine), "rows_this": len(mine), "rows_compared": len(theirs)}
+        if not same:
+            mine, theirs, info = match_rows(mine, theirs)
+            if not len(mine):
+                raise ValueError(f"no common targets with {compare}: different eval users?")
+        out["compare"] = {
+            "with": str(compare),
+            "model": model,
+            "exact_rows": bool(same),
+            **info,
+            **paired_bootstrap(mine, theirs),
+        }
     return out, df
 
 
@@ -195,7 +226,9 @@ def main(argv: list[str] | None = None) -> None:
     cfg = load_config(argv[0], argv[1:])
     preds = cfg.get("predictions") or cfg.eval.output_dir
     res, df = analyze(cfg, preds, cfg.get("compare"), cfg.get("policy"))
-    out = Path(cfg.get("analysis_dir") or f"outputs/analysis/{cfg.run_name}")
+    eval_set = (cfg.get("preprocess") or {}).get("eval_set")
+    default = Path("outputs/analysis", *([eval_set] if eval_set else []), cfg.run_name)
+    out = Path(cfg.get("analysis_dir") or default)
     out.mkdir(parents=True, exist_ok=True)
     (out / "analysis.json").write_text(json.dumps(res, indent=1, default=str))
     pd.set_option("display.width", 160)
@@ -213,6 +246,11 @@ def main(argv: list[str] | None = None) -> None:
             f"[{c['ci95_low']:+.4f}, {c['ci95_high']:+.4f}] ({c['n_users']} users, "
             f"{c['n_boot']} resamples)"
         )
+        if not c["exact_rows"]:
+            print(
+                f"  rows matched across data versions: {c['matched_rows']} of "
+                f"{c['rows_this']} (this) / {c['rows_compared']} (compared)"
+            )
     print(f"-> {out / 'analysis.json'}")
 
 
